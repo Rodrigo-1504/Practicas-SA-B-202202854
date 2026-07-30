@@ -1,6 +1,5 @@
 import { body, param, query } from 'express-validator';
-
-const ESTADOS_VALIDOS = ['registrada', 'en_proceso', 'completada', 'cancelada'];
+import { ESTADOS_VALIDOS } from '../constants/estados.js';
 
 const idValidator = param('id').isUUID().withMessage('El id debe ser un UUID válido');
 

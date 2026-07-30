@@ -1,8 +1,4 @@
 import { Router } from 'express';
-import { pool } from '../config/database.js';
-import { SolicitudesRepository } from '../repositories/solicitudes.repository.js';
-import { SolicitudesService } from '../services/solicitudes.service.js';
-import { SolicitudesController } from '../controllers/solicitudes.controller.js';
 import { validateRequest } from '../middlewares/validateRequest.js';
 import {
   validarCreacion,
@@ -12,20 +8,26 @@ import {
   validarFiltrosListado,
 } from '../validators/solicitud.validator.js';
 
-const repository = new SolicitudesRepository(pool);
-const service = new SolicitudesService(repository);
-const controller = new SolicitudesController(service);
+/**
+ * Fábrica de rutas: recibe un controller ya construido en lugar de crearlo.
+ * Este archivo pasa a ser puramente declarativo -- describe qué URL invoca
+ * qué handler -- y ya no conoce Pool, repository ni service. La composición
+ * de esas piezas ahora vive únicamente en server.js (composition root).
+ */
+export function createSolicitudesRouter(controller) {
+  const router = Router();
 
-export const solicitudesRouter = Router();
+  router.get('/', validarFiltrosListado, validateRequest, controller.listar);
+  router.get('/:id', validarId, validateRequest, controller.obtener);
+  router.post('/', validarCreacion, validateRequest, controller.crear);
+  router.put('/:id', validarActualizacionCompleta, validateRequest, controller.reemplazar);
+  router.patch(
+    '/:id/estado',
+    validarActualizacionEstado,
+    validateRequest,
+    controller.actualizarEstado
+  );
+  router.delete('/:id', validarId, validateRequest, controller.eliminar);
 
-solicitudesRouter.get('/', validarFiltrosListado, validateRequest, controller.listar);
-solicitudesRouter.get('/:id', validarId, validateRequest, controller.obtener);
-solicitudesRouter.post('/', validarCreacion, validateRequest, controller.crear);
-solicitudesRouter.put('/:id', validarActualizacionCompleta, validateRequest, controller.reemplazar);
-solicitudesRouter.patch(
-  '/:id/estado',
-  validarActualizacionEstado,
-  validateRequest,
-  controller.actualizarEstado
-);
-solicitudesRouter.delete('/:id', validarId, validateRequest, controller.eliminar);
+  return router;
+}

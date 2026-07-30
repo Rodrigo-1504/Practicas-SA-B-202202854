@@ -1,6 +1,5 @@
 import { ApiError } from '../utils/ApiError.js';
-
-const ESTADOS_VALIDOS = ['registrada', 'en_proceso', 'completada', 'cancelada'];
+import { ESTADOS_VALIDOS, ESTADOS_FINALES } from '../constants/estados.js';
 
 export class SolicitudesService {
   /** @param {import('../repositories/solicitudes.repository.js').SolicitudesRepository} repository */
@@ -42,7 +41,7 @@ export class SolicitudesService {
       throw ApiError.notFound(`No existe una solicitud con id ${id}`);
     }
 
-    if (actual.estado === 'cancelada' || actual.estado === 'completada') {
+    if (ESTADOS_FINALES.includes(actual.estado)) {
       throw ApiError.conflict(
         `No se puede modificar el estado de una solicitud ya '${actual.estado}'`
       );
