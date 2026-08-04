@@ -1,0 +1,5 @@
+*.env
+package-lock.json
+package.json
+frontend/vite.config.js
+node_modules/
