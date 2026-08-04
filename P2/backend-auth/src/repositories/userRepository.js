@@ -9,8 +9,6 @@ const User = require('../models/User');
  */
 class UserRepository {
   async create({ firstName, lastName, email, passwordHash, role }) {
-    const encryptedFirstName = cryptoService.encrypt(firstName);
-    const encryptedLastName = cryptoService.encrypt(lastName);
     const encryptedEmail = cryptoService.encrypt(email);
     const emailHash = cryptoService.hashForLookup(email);
 
@@ -19,7 +17,7 @@ class UserRepository {
       VALUES ($1, $2, $3, $4, $5, $6)
       RETURNING id, first_name, last_name, email, role, created_at
     `;
-    const values = [encryptedFirstName, encryptedLastName, encryptedEmail, emailHash, passwordHash, role];
+    const values = [firstName, lastName, encryptedEmail, emailHash, passwordHash, role];
 
     const { rows } = await pool.query(query, values);
     return this._toUserWithPassword(rows[0], passwordHash);
@@ -45,8 +43,8 @@ class UserRepository {
   _rowToUser(row) {
     return new User({
       id: row.id,
-      firstName: cryptoService.decrypt(row.first_name),
-      lastName: cryptoService.decrypt(row.last_name),
+      firstName: row.first_name,
+      lastName: row.last_name,
       email: cryptoService.decrypt(row.email),
       role: row.role,
       createdAt: row.created_at,

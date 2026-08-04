@@ -4,12 +4,12 @@ Software Avanzado · Universidad de San Carlos de Guatemala
 
 ## Stack elegido
 
-| Capa | Tecnología | Justificación |
-|---|---|---|
-| Frontend | React + Vite | SPA rápida de levantar, hot-reload, ecosistema maduro para consumo de APIs REST. |
-| Backend de autenticación | Node.js + Express | Mismo lenguaje que el frontend (menor context-switching), Express es minimalista y da control total sobre middlewares (clave para JWT/cookies). |
-| Microservicio de autorización | Node.js + Express | Independiente del backend de autenticación, expone un único endpoint de decisión de acceso. |
-| Base de datos | PostgreSQL (Supabase) | Relacional, gestionado, soporta índices sobre el hash de correo para búsquedas rápidas sin desencriptar todo. |
+| Capa                          | Tecnología            | Justificación                                                                                                                                   |
+| ----------------------------- | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Frontend                      | React + Vite          | SPA rápida de levantar, hot-reload, ecosistema maduro para consumo de APIs REST.                                                                |
+| Backend de autenticación      | Node.js + Express     | Mismo lenguaje que el frontend (menor context-switching), Express es minimalista y da control total sobre middlewares (clave para JWT/cookies). |
+| Microservicio de autorización | Node.js + Express     | Independiente del backend de autenticación, expone un único endpoint de decisión de acceso.                                                     |
+| Base de datos                 | PostgreSQL (Supabase) | Relacional, gestionado, soporta índices sobre el hash de correo para búsquedas rápidas sin desencriptar todo.                                   |
 
 ## Arquitectura
 
@@ -39,38 +39,6 @@ P2/
         └── services/          # apiClient.js, authService.js
 ```
 
-## Diagrama de secuencia — Login y acceso a ruta protegida
-
-```mermaid
-sequenceDiagram
-    participant U as Usuario (Browser)
-    participant F as Frontend (React)
-    participant A as backend-auth
-    participant DB as PostgreSQL
-    participant Z as backend-authorization
-
-    U->>F: Ingresa credenciales
-    F->>A: POST /api/auth/login
-    A->>DB: SELECT usuario por email_hash
-    DB-->>A: Registro (campos cifrados con AES)
-    A->>A: Descifra AES, compara password (bcrypt)
-    A->>A: Firma JWT
-    A-->>F: Set-Cookie (HTTP-only) + user
-    F-->>U: Redirige a /confirmacion
-
-    U->>F: Solicita /route1
-    F->>A: GET /api/protected/route1 (cookie incluida)
-    A->>A: Verifica JWT (authMiddleware)
-    alt token expirado dentro del periodo de gracia
-        A->>A: Emite nuevo JWT automáticamente
-        A-->>F: Set-Cookie renovada
-    end
-    A->>Z: POST /api/authorize {role, resource} (retry loop + backoff)
-    Z-->>A: {allowed: true/false}
-    A-->>F: 200 OK / 403 Forbidden
-    F-->>U: Muestra contenido o error
-```
-
 ## Principios SOLID aplicados
 
 ### S — Single Responsibility Principle (Responsabilidad Única)
@@ -85,9 +53,15 @@ Cada clase tiene una sola razón para cambiar:
 ```js
 // cryptoService.js — solo cifra/descifra, nada más
 class CryptoService {
-  encrypt(plainText) { /* ... */ }
-  decrypt(payloadBase64) { /* ... */ }
-  hashForLookup(value) { /* ... */ }
+  encrypt(plainText) {
+    /* ... */
+  }
+  decrypt(payloadBase64) {
+    /* ... */
+  }
+  hashForLookup(value) {
+    /* ... */
+  }
 }
 ```
 
@@ -98,8 +72,8 @@ El sistema está abierto a extensión pero cerrado a modificación. Ejemplo: la 
 ```js
 // permissionsMatrix.js
 const PERMISSIONS_MATRIX = {
-  Admin: ['route1', 'route2'],
-  Cliente: ['route2'],
+  Admin: ["route1", "route2"],
+  Cliente: ["route2"],
 };
 ```
 
@@ -121,8 +95,12 @@ Los validators están separados por caso de uso en vez de tener un validador gen
 
 ```js
 // authValidators.js
-function validateRegister(body) { /* ... */ }
-function validateLogin(body) { /* ... */ }
+function validateRegister(body) {
+  /* ... */
+}
+function validateLogin(body) {
+  /* ... */
+}
 ```
 
 El controller de login solo depende de `validateLogin`, no se ve forzado a conocer ni depender de las reglas de registro (nombre, apellido, rol) que no necesita.
@@ -133,8 +111,8 @@ Los módulos de alto nivel (`authService.js`) dependen de abstracciones (`userRe
 
 ```js
 // authService.js
-const userRepository = require('../repositories/userRepository');
-const jwtService = require('./jwtService');
+const userRepository = require("../repositories/userRepository");
+const jwtService = require("./jwtService");
 
 class AuthService {
   async login({ email, password }) {
@@ -157,6 +135,7 @@ Así, `AuthService` no necesita cambiar si el repositorio pasa de usar `pg` a un
 ## Variables de entorno
 
 ### `backend-auth/.env`
+
 ```
 PORT=4000
 DATABASE_URL=postgresql://usuario:password@host:5432/basededatos
@@ -170,11 +149,13 @@ AUTHZ_BACKOFF_BASE_MS=300
 ```
 
 ### `backend-authorization/.env`
+
 ```
 PORT=4001
 ```
 
 ### `frontend/.env`
+
 ```
 VITE_API_URL=http://localhost:4000/api
 ```
@@ -182,7 +163,7 @@ VITE_API_URL=http://localhost:4000/api
 ## Cómo ejecutar
 
 ```bash
-# 1. Base de datos: correr sql/schema.sql en tu instancia PostgreSQL/Supabase
+# 1. Base de datos: correr sql/schema.sql en una instancia PostgreSQL/Supabase
 
 # 2. Microservicio de autorización
 cd backend-authorization
@@ -202,5 +183,3 @@ cp .env.example .env
 npm install
 npm run dev
 ```
-
-Flujo de prueba: `/registro` → `/login` → `/confirmacion` → probar `/route1` (solo Admin) y `/route2` (Admin y Cliente).
