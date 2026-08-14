@@ -39,8 +39,8 @@ El sistema se compone de 3 microservicios principales, cada uno con una responsa
 
 - Recibe la petición desde el API Gateway (síncrono, REST).
 - Sube el archivo CSV a Almacenamiento Cloud Storage (síncrono).
-- Envía eventos al Servicio de logging (asíncrono).
-- Una vez validado, entrega el lote al Servicio de Transacciones para iniciar el flujo de aprobación.
+- Envía eventos al Servicio de Logging (asíncrono).
+- Una vez validado, entrega el lote al Servicio de Transacciones para iniciar el flujo de aprobación (síncrono, REST).
 
 **Datos que recibe:** archivo CSV con transacciones masivas.
 **Datos que produce:** lote validado (o rechazado) listo para el flujo de aprobación.
@@ -58,9 +58,31 @@ El sistema se compone de 3 microservicios principales, cada uno con una responsa
 
 **Comunicación:**
 
-- Recibe el lote validado desde el Servicio de Carga (síncrono o asíncrono, a definir).
+- Recibe el lote validado desde el Servicio de Carga (síncrono, REST).
 - Envía las transacciones aprobadas al Core Bancario externo (síncrono, REST).
--
+- Notifica al Servicio de Notificaciones cuando se completa el paso 3 (asíncrono).
+- Envía eventos al Servicio de Logging (asíncrono).
+
+**Datos que recibe:** lote validado desde el Servicio de Carga, decisiones de aprobación de los usuarios (maker/checker/authorizer).
+**Datos que produce:** lote aprobado (enviado al core bancario) o rechazado, historial actualizado.
+
+### 3.3 Servicio de Notificaciones
+
+**Responsabilidad:** enviar un correo electrónico a todos los clientes/beneficiarios incluidos en un lote cuando este se aprueba (paso 3 completado).
+
+**Entidades principales:**
+
+- `Notificación`: registro del correo enviado (destinatario, fecha, estado de envío).
+- `Beneficiario`: datos de contacto del cliente/beneficiario incluido en el lote.
+
+**Comunicación:**
+
+- Recibe el evento de aprobación desde el Servicio de Transacciones (asíncrono).
+- Envía correos a los clientes/beneficiarios a través de un servicio externo de correo (síncrono, REST/SMTP).
+- Envía eventos al Servicio de Logging (asíncrono).
+
+**Datos que recibe:** lote aprobado con la lista de beneficiarios.
+**Datos que produce:** notificaciones enviadas (confirmación de envío).
 
 ## 4. Diagramas ER
 
@@ -151,7 +173,7 @@ El sistema se compone de 3 microservicios principales, cada uno con una responsa
 
 ### 5.3 Servicio de Notificaciones
 
-![Diagrama UML Notificaciones](img/UML_Servicio%20de%20notificaciones)
+![Diagrama UML Notificaciones](img/UML_Servicio%20de%20notificaciones.png)
 
 - `Notificacion.enviarCorreo()`: dispara el envío del correo electrónico al beneficiario cuando el lote es aprobado.
 - `Notificacion.reintentar()`: reintenta el envío en caso de que el primer intento falle (consistente con la política de reintentos usada en el módulo de autorización de la Práctica 2).
@@ -213,7 +235,7 @@ Si el Checker o el Authorizer rechazan el lote en cualquier punto del flujo:
 
 ### 8.5 Componente responsable
 
-Este flujo se gestiona íntegramente dentro del **Servicio de Transacciones**, a través de las entidades `Lote` y `AprobacionPaso` definidas en el diagrama ER y de clases de dicho microservicio (secciones 4.2 y 5.2). El detalle temporal de la interacción entre los 3 roles ya se documentó en el diagrama de secuencia.
+Por simplicidad visual, el diagrama de secuencia solo representa el camino de aprobación exitosa. El camino de rechazo sigue la misma estructura de mensajes (Actor → Gateway → Servicio de Transacciones), pero el flujo se interrumpe en el paso donde ocurre el rechazo: el lote cambia a estado 'rechazado', se registra en el HistorialLote, y no se ejecutan los pasos posteriores (envío al core bancario ni notificación a beneficiarios).
 
 ## 9. Estrategia de almacenamiento de archivos CSV
 
