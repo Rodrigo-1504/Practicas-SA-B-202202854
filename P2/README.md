@@ -39,6 +39,38 @@ P2/
         └── services/          # apiClient.js, authService.js
 ```
 
+## Diagrama de secuencia — Login y acceso a ruta protegida
+
+```mermaid
+sequenceDiagram
+    participant U as Usuario (Browser)
+    participant F as Frontend (React)
+    participant A as backend-auth
+    participant DB as PostgreSQL
+    participant Z as backend-authorization
+
+    U->>F: Ingresa credenciales
+    F->>A: POST /api/auth/login
+    A->>DB: SELECT usuario por email_hash
+    DB-->>A: Registro (campos cifrados con AES)
+    A->>A: Descifra AES, compara password (bcrypt)
+    A->>A: Firma JWT
+    A-->>F: Set-Cookie (HTTP-only) + user
+    F-->>U: Redirige a /confirmacion
+
+    U->>F: Solicita /route1
+    F->>A: GET /api/protected/route1 (cookie incluida)
+    A->>A: Verifica JWT (authMiddleware)
+    alt token expirado dentro del periodo de gracia
+        A->>A: Emite nuevo JWT automáticamente
+        A-->>F: Set-Cookie renovada
+    end
+    A->>Z: POST /api/authorize {role, resource} (retry loop + backoff)
+    Z-->>A: {allowed: true/false}
+    A-->>F: 200 OK / 403 Forbidden
+    F-->>U: Muestra contenido o error
+```
+
 ## Principios SOLID aplicados
 
 ### S — Single Responsibility Principle (Responsabilidad Única)
