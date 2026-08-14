@@ -129,3 +129,49 @@ El sistema se compone de 3 microservicios principales, cada uno con una responsa
 | Notificación | `beneficiario_id` | Beneficiario al que se le envió el correo.                      |
 | Notificación | `fecha_envio`     | Fecha y hora del envío.                                         |
 | Notificación | `estado_envio`    | Estado del envío (enviado, fallido, pendiente).                 |
+
+## 5. Diagramas de clases UML
+
+### 5.1 Servicio de Carga
+
+![Diagrama UML Carga](img/UML_Servicio%20de%20carga.png)
+
+- `Lote.validarFormato()`: verifica que el archivo CSV tenga la estructura esperada antes de procesar sus transacciones.
+- `Lote.cambiarEstado()`: actualiza el estado del lote conforme avanza en el proceso de validación.
+- `Transaccion.aplicarReglasNegocio()`: ejecuta las validaciones de saldo, límites, cuentas válidas y prevención de fraude, generando un `ResultadoValidacion` por cada regla evaluada.
+
+### 5.2 Servicio de Transacciones
+
+![Diagrama UML Transacciones](img/UML_Servicio%20de%20transacciones.png)
+
+- `Lote.avanzarPaso()`: mueve el lote al siguiente paso del flujo maker-checker-authorizer.
+- `Lote.enviarACoreBancario()`: una vez completado el paso 3, envía las transacciones aprobadas al sistema core bancario externo.
+- `AprobacionPaso.registrarDecision()`: guarda la decisión (aprobado/rechazado) del usuario responsable de ese paso.
+- `HistorialLote.generarDescarga()`: genera el enlace para consultar/descargar el contenido del lote ya procesado.
+
+### 5.3 Servicio de Notificaciones
+
+![Diagrama UML Notificaciones](img/UML_Servicio%20de%20notificaciones)
+
+- `Notificacion.enviarCorreo()`: dispara el envío del correo electrónico al beneficiario cuando el lote es aprobado.
+- `Notificacion.reintentar()`: reintenta el envío en caso de que el primer intento falle (consistente con la política de reintentos usada en el módulo de autorización de la Práctica 2).
+
+## 6. Diagramas de secuencia UML
+
+### 6.1 Flujo de aprobación de transacciones (3 pasos)
+
+![Secuencia UML transacciones](img/UML_secuencia_transacciones.png)
+
+### 6.2 Envío de transacciones al sistema core bancario
+
+![Secuencia UML Envio core bancario](img/UML_secuencia_transacciones_core%20bancario.png)
+
+### 6.3 Notificación a clientes/beneficiarios
+
+![Secuencia UML notificaciones](img/UML_secuencia_notificaciones.png)
+
+## 7. Diagrama de componentes UML
+
+![Diagrama de componentes](img/Diagrama%20de%20componentes.png)
+
+_líneas continuas = comunicación síncrona (REST); líneas punteadas = comunicación asíncrona (logging). Los recuadros "Drivers" a la derecha de cada capa resumen los requerimientos del enunciado que motivan las decisiones de esa capa._
