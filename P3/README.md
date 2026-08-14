@@ -288,3 +288,57 @@ Centralizar el logging (en vez de que cada microservicio mantenga sus propios lo
 - Trazabilidad completa de un lote a través de todos los microservicios por los que pasó.
 - Auditoría más simple ante requerimientos regulatorios del sector bancario.
 - Detección más rápida de fallos, ya que no es necesario revisar logs dispersos en cada servicio individualmente.
+
+## 11. Comunicación entre servicios
+
+### 11.1 Resumen de tipos de comunicación
+
+El sistema combina comunicación **síncrona (REST)** para flujos que requieren respuesta inmediata, y **comunicación asíncrona (mensajería)** para eventos que no deben bloquear el flujo principal de negocio.
+
+| Origen → Destino                                                 | Tipo                   | Justificación                                                                                         |
+| ---------------------------------------------------------------- | ---------------------- | ----------------------------------------------------------------------------------------------------- |
+| Cliente → API Gateway                                            | Síncrono (REST)        | El usuario espera una respuesta inmediata a su petición.                                              |
+| API Gateway → Servicio de Autenticación OAuth                    | Síncrono (REST)        | La validación del token debe resolverse antes de continuar con la petición.                           |
+| Servicio de Autenticación OAuth → Módulo Auth (Práctica 2)       | Síncrono (REST)        | La validación de permisos es un paso bloqueante dentro del proceso de autenticación.                  |
+| API Gateway → Servicio de Carga / Transacciones / Notificaciones | Síncrono (REST)        | Enrutamiento directo de la petición del usuario.                                                      |
+| Servicio de Carga → Cloud Storage                                | Síncrono (REST)        | El archivo debe quedar almacenado antes de confirmar la carga al usuario.                             |
+| Servicio de Carga → Servicio de Transacciones                    | Síncrono (REST)        | El lote validado debe entregarse formalmente para iniciar el flujo de aprobación.                     |
+| Servicio de Transacciones → Core Bancario                        | Síncrono (REST)        | Se requiere confirmación de recepción antes de marcar el lote como "enviado".                         |
+| Servicio de Transacciones → Servicio de Notificaciones           | Asíncrono (mensajería) | El envío de correos no debe bloquear ni retrasar la respuesta del flujo de aprobación.                |
+| Servicio de Notificaciones → Servicio de correo externo (SMTP)   | Síncrono (REST/SMTP)   | Envío directo del correo, con reintentos en caso de fallo.                                            |
+| Todos los microservicios → Servicio de Logging                   | Asíncrono (mensajería) | El registro de eventos no debe impactar el rendimiento ni el tiempo de respuesta del flujo principal. |
+
+### 11.2 Herramienta de mensajería propuesta
+
+Se propone usar **RabbitMQ** para la comunicación asíncrona, dado que:
+
+- Es adecuado para el volumen de eventos esperado (logging y notificaciones), sin requerir la complejidad de un sistema de streaming como Kafka.
+- Ofrece colas con confirmación de entrega, útil para no perder eventos de logging o notificaciones en caso de fallos temporales.
+- Cuenta con documentación y soporte amplio, lo que reduce la curva de aprendizaje del equipo.
+
+## 12. Propuesta de API Gateway
+
+### 12.1 Responsabilidades del API Gateway
+
+- **Punto de entrada único**: todas las peticiones del cliente pasan primero por el Gateway, nunca directo a un microservicio.
+- **Autenticación y autorización**: valida el token OAuth (12h de vida) contra el Servicio de Autenticación antes de enrutar cualquier petición.
+- **Enrutamiento**: dirige cada petición al microservicio correspondiente (Carga, Transacciones, Notificaciones) según la ruta solicitada.
+- **Rate limiting**: control de la cantidad de peticiones por usuario/cliente, relevante en picos de alta demanda (fin de mes, planillas masivas, temporadas de impuestos) que motivaron este rediseño.
+- **Logging de acceso**: registra las peticiones entrantes y su resultado hacia el Servicio de Logging.
+
+### 12.2 Tecnología propuesta
+
+Se propone usar un API Gateway como **Kong** o **NGINX** (a definir), ya que ambos permiten:
+
+- Configurar autenticación mediante plugins/middlewares sin duplicar lógica en cada microservicio.
+- Definir políticas de rate limiting de forma centralizada.
+- Enrutamiento basado en rutas (`/api/carga/*`, `/api/transacciones/*`, `/api/notificaciones/*`).
+
+### 12.3 Ejemplo de enrutamiento
+
+| Ruta                    | Microservicio destino           |
+| ----------------------- | ------------------------------- |
+| `/api/carga/*`          | Servicio de Carga               |
+| `/api/transacciones/*`  | Servicio de Transacciones       |
+| `/api/notificaciones/*` | Servicio de Notificaciones      |
+| `/api/auth/*`           | Servicio de Autenticación OAuth |
