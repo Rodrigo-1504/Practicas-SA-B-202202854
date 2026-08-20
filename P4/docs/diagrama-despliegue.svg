@@ -1,0 +1,119 @@
+<svg viewBox="0 0 1100 760" xmlns="http://www.w3.org/2000/svg" font-family="Arial, sans-serif">
+  <style>
+    .box { fill: #ffffff; stroke: #333333; stroke-width: 1.5; rx: 6; }
+    .svc { fill: #eaf2ff; stroke: #2b6cb0; stroke-width: 1.5; rx: 6; }
+    .db { fill: #fdf3e7; stroke: #c05621; stroke-width: 1.5; rx: 6; }
+    .gw { fill: #e6fffa; stroke: #2c7a7b; stroke-width: 1.8; rx: 6; }
+    .title { font-size: 20px; font-weight: bold; fill: #1a202c; }
+    .label { font-size: 13px; fill: #1a202c; }
+    .sub { font-size: 11px; fill: #4a5568; }
+    .arrow { stroke: #4a5568; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+    .netlabel { font-size: 12px; fill: #718096; font-style: italic; }
+  </style>
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+      <path d="M0,0 L6,3 L0,6 Z" fill="#4a5568" />
+    </marker>
+  </defs>
+
+  <text x="20" y="30" class="title">Diagrama de Despliegue — Sistema de Reserva de Hoteles</text>
+
+  <!-- Host / máquina del estudiante -->
+  <rect x="20" y="50" width="1060" height="690" fill="none" stroke="#a0aec0" stroke-width="1.5" stroke-dasharray="6,4" rx="8"/>
+  <text x="35" y="72" class="netlabel">Host Docker (docker compose up --build)</text>
+
+  <!-- Red hotel-net -->
+  <rect x="40" y="85" width="1020" height="635" fill="#f7fafc" stroke="#cbd5e0" stroke-width="1.5" stroke-dasharray="4,3" rx="8"/>
+  <text x="55" y="105" class="netlabel">red interna: hotel-net (bridge)</text>
+
+  <!-- API Gateway -->
+  <rect x="470" y="120" width="160" height="60" class="gw"/>
+  <text x="490" y="145" class="label">api-gateway</text>
+  <text x="490" y="162" class="sub">puerto host 8080 → 8080</text>
+
+  <!-- Puerto expuesto -->
+  <rect x="470" y="70" width="160" height="30" class="box" stroke-dasharray="3,2"/>
+  <text x="482" y="90" class="sub">Host :8080 (único puerto expuesto)</text>
+  <path d="M550,100 L550,120" class="arrow"/>
+
+  <!-- Auth / Authorization -->
+  <rect x="120" y="220" width="160" height="55" class="svc"/>
+  <text x="140" y="243" class="label">auth-service</text>
+  <text x="140" y="260" class="sub">:4000</text>
+
+  <rect x="120" y="300" width="160" height="55" class="svc"/>
+  <text x="128" y="323" class="label">authorization-service</text>
+  <text x="140" y="340" class="sub">:4001</text>
+
+  <rect x="120" y="380" width="160" height="55" class="db"/>
+  <text x="150" y="403" class="label">auth-db</text>
+  <text x="140" y="420" class="sub">postgres :5432 (vol.)</text>
+
+  <!-- Usuarios -->
+  <rect x="340" y="240" width="160" height="55" class="svc"/>
+  <text x="355" y="263" class="label">usuarios-service</text>
+  <text x="360" y="280" class="sub">:3003 (GraphQL)</text>
+
+  <rect x="340" y="320" width="160" height="55" class="db"/>
+  <text x="360" y="343" class="label">usuarios-db</text>
+  <text x="360" y="360" class="sub">postgres :5432 (vol.)</text>
+
+  <!-- Reservas -->
+  <rect x="560" y="240" width="160" height="55" class="svc"/>
+  <text x="575" y="263" class="label">reservas-service</text>
+  <text x="580" y="280" class="sub">:5000 (GraphQL)</text>
+
+  <rect x="560" y="320" width="160" height="55" class="db"/>
+  <text x="565" y="343" class="label">reservas-db</text>
+  <text x="580" y="360" class="sub">postgres :5432 (vol.)</text>
+
+  <!-- Pagos -->
+  <rect x="560" y="410" width="160" height="55" class="svc"/>
+  <text x="590" y="433" class="label">pagos-service</text>
+  <text x="595" y="450" class="sub">:6000 (interno)</text>
+
+  <rect x="560" y="490" width="160" height="55" class="db"/>
+  <text x="585" y="513" class="label">pagos-db</text>
+  <text x="595" y="530" class="sub">postgres :5432 (vol.)</text>
+
+  <!-- Reseñas -->
+  <rect x="800" y="240" width="160" height="55" class="svc"/>
+  <text x="815" y="263" class="label">resenas-service</text>
+  <text x="825" y="280" class="sub">:3004 (REST)</text>
+
+  <rect x="800" y="320" width="160" height="55" class="db"/>
+  <text x="820" y="343" class="label">resenas-db</text>
+  <text x="825" y="360" class="sub">postgres :5432 (vol.)</text>
+
+  <!-- Flechas Gateway -> servicios -->
+  <path d="M470,150 L280,240" class="arrow"/>
+  <path d="M480,180 L420,240" class="arrow"/>
+  <path d="M600,180 L620,240" class="arrow"/>
+  <path d="M630,150 L880,240" class="arrow"/>
+
+  <!-- auth -> authorization -->
+  <path d="M200,275 L200,300" class="arrow"/>
+  <!-- auth -> auth-db -->
+  <path d="M200,355 L200,380" class="arrow"/>
+
+  <!-- usuarios -> usuarios-db -->
+  <path d="M420,295 L420,320" class="arrow"/>
+
+  <!-- reservas -> reservas-db -->
+  <path d="M640,295 L640,320" class="arrow"/>
+  <!-- reservas -> pagos -->
+  <path d="M640,375 L640,410" class="arrow"/>
+  <!-- pagos -> pagos-db -->
+  <path d="M640,465 L640,490" class="arrow"/>
+
+  <!-- resenas -> resenas-db -->
+  <path d="M880,295 L880,320" class="arrow"/>
+
+  <text x="55" y="600" class="netlabel">Volúmenes con nombre (persisten datos entre reinicios):</text>
+  <text x="55" y="618" class="sub">auth_db_data · usuarios_db_data · reservas_db_data · pagos_db_data · resenas_db_data</text>
+
+  <text x="55" y="650" class="netlabel">Notas de despliegue:</text>
+  <text x="55" y="668" class="sub">• Cada servicio se construye desde su propio Dockerfile (imágenes independientes).</text>
+  <text x="55" y="684" class="sub">• pagos-service NO tiene ruta desde el Gateway; solo es alcanzable por reservas-service dentro de hotel-net.</text>
+  <text x="55" y="700" class="sub">• docker-compose.yml controla el orden de arranque con depends_on.</text>
+</svg>

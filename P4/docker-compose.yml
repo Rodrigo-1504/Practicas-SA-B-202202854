@@ -1,0 +1,140 @@
+version: "3.9"
+
+# Sistema de Reserva de Hoteles - Práctica 4 Software Avanzado
+# Un solo comando levanta todo: docker compose up --build
+#
+# Antes de levantar, copia cada archivo .env.example a .env dentro de su
+# propia carpeta de servicio (auth-service/.env, usuarios-service/.env, etc.)
+
+services:
+  # ---------------------------------------------------------------------
+  # Bases de datos (una por microservicio con estado propio)
+  # ---------------------------------------------------------------------
+  auth-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: auth_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - auth_db_data:/var/lib/postgresql/data
+    networks: [hotel-net]
+
+  usuarios-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: usuarios_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - usuarios_db_data:/var/lib/postgresql/data
+    networks: [hotel-net]
+
+  reservas-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: reservas_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - reservas_db_data:/var/lib/postgresql/data
+    networks: [hotel-net]
+
+  pagos-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: pagos_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - pagos_db_data:/var/lib/postgresql/data
+    networks: [hotel-net]
+
+  resenas-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: resenas_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - resenas_db_data:/var/lib/postgresql/data
+    networks: [hotel-net]
+
+  # ---------------------------------------------------------------------
+  # Auth / Authorization (Práctica 2)
+  # ---------------------------------------------------------------------
+  auth-service:
+    build: ./auth-service
+    env_file: ./auth-service/.env
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@auth-db:5432/auth_db
+    depends_on: [auth-db, authorization-service]
+    networks: [hotel-net]
+
+  authorization-service:
+    build: ./authorization-service
+    env_file: ./authorization-service/.env
+    networks: [hotel-net]
+
+  # ---------------------------------------------------------------------
+  # Microservicios de negocio
+  # ---------------------------------------------------------------------
+  usuarios-service:
+    build: ./usuarios-service
+    env_file: ./usuarios-service/.env
+    environment:
+      DB_HOST: usuarios-db
+    depends_on: [usuarios-db]
+    networks: [hotel-net]
+
+  pagos-service:
+    build: ./pagos-service
+    env_file: ./pagos-service/.env
+    environment:
+      DB_HOST: pagos-db
+    depends_on: [pagos-db]
+    networks: [hotel-net]
+
+  reservas-service:
+    build: ./reservas-service
+    env_file: ./reservas-service/.env
+    environment:
+      DB_HOST: reservas-db
+      PAGOS_SERVICE_URL: http://pagos-service:6000
+    depends_on: [reservas-db, pagos-service]
+    networks: [hotel-net]
+
+  resenas-service:
+    build: ./resenas-service
+    env_file: ./resenas-service/.env
+    environment:
+      DB_HOST: resenas-db
+    depends_on: [resenas-db]
+    networks: [hotel-net]
+
+  # ---------------------------------------------------------------------
+  # API Gateway (único puerto expuesto al exterior)
+  # ---------------------------------------------------------------------
+  api-gateway:
+    build: ./api-gateway
+    env_file: ./api-gateway/.env
+    ports:
+      - "8080:8080"
+    depends_on:
+      - auth-service
+      - authorization-service
+      - usuarios-service
+      - reservas-service
+      - resenas-service
+    networks: [hotel-net]
+
+networks:
+  hotel-net:
+    driver: bridge
+
+volumes:
+  auth_db_data:
+  usuarios_db_data:
+  reservas_db_data:
+  pagos_db_data:
+  resenas_db_data:
