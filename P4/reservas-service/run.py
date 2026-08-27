@@ -1,7 +1,7 @@
-from app import crear_app
-from app.config import Config
+from app.main import create_app
+from app.config.settings import Config
 
-app = crear_app()
+app = create_app()
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=Config.PORT)

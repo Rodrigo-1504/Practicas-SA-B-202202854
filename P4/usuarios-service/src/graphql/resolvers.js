@@ -1,36 +1,40 @@
-const Perfil = require('../models/perfil.model');
+const { GraphQLError } = require('graphql');
+const perfilRepository = require('../repositories/perfilRepository');
 
-/**
- * Lanza un error de GraphQL con el código de acceso denegado.
- */
-function accesoDenegado() {
-  throw new Error('Acceso denegado: solo puedes ver o editar tu propio perfil');
+function requireAuth(user) {
+  if (!user) {
+    throw new GraphQLError('No autenticado', {
+      extensions: { code: 'UNAUTHENTICATED' },
+    });
+  }
+}
+
+function requireAdmin(user) {
+  if (user.role !== 'Admin') {
+    throw new GraphQLError('Acceso denegado: se requiere rol Admin', {
+      extensions: { code: 'FORBIDDEN' },
+    });
+  }
 }
 
 const resolvers = {
   Query: {
-    perfil: async (_padre, { userId }, contexto) => {
-      const { userId: solicitanteId, role } = contexto;
-      if (role !== 'Admin' && userId !== solicitanteId) {
-        accesoDenegado();
-      }
-      return Perfil.findOne({ where: { userId } });
+    miPerfil: async (_parent, _args, { user }) => {
+      requireAuth(user);
+      return perfilRepository.findByUserId(user.id);
     },
-    perfiles: async (_padre, _args, contexto) => {
-      if (contexto.role !== 'Admin') {
-        throw new Error('Acceso denegado: solo un Admin puede listar todos los perfiles');
-      }
-      return Perfil.findAll();
+
+    perfiles: async (_parent, _args, { user }) => {
+      requireAuth(user);
+      requireAdmin(user);
+      return perfilRepository.findAll();
     },
   },
+
   Mutation: {
-    actualizarPerfil: async (_padre, { userId, datos }, contexto) => {
-      const { userId: solicitanteId, role } = contexto;
-      if (role !== 'Admin' && userId !== solicitanteId) {
-        accesoDenegado();
-      }
-      const [perfil] = await Perfil.upsert({ userId, ...datos }, { returning: true });
-      return perfil;
+    actualizarMiPerfil: async (_parent, { input }, { user }) => {
+      requireAuth(user);
+      return perfilRepository.upsert(user.id, input);
     },
   },
 };

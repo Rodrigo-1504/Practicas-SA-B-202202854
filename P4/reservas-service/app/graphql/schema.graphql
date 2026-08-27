@@ -1,0 +1,43 @@
+type Hotel {
+  id: ID!
+  nombre: String!
+  ciudad: String!
+  descripcion: String
+  habitaciones: [Habitacion!]!
+}
+
+type Habitacion {
+  id: ID!
+  hotelId: ID!
+  tipo: String!
+  precioPorNoche: Float!
+  capacidad: Int!
+}
+
+type Reserva {
+  id: ID!
+  userId: Int!
+  habitacionId: ID!
+  fechaInicio: String!
+  fechaFin: String!
+  montoTotal: Float!
+  estado: String!
+  createdAt: String!
+}
+
+type Query {
+  hoteles: [Hotel!]!
+  hotel(id: ID!): Hotel
+  habitacionesPorHotel(hotelId: ID!): [Habitacion!]!
+
+  "Reservas del usuario autenticado"
+  misReservas: [Reserva!]!
+
+  "Solo Admin: todas las reservas"
+  reservas: [Reserva!]!
+}
+
+type Mutation {
+  "Crea una reserva y dispara el pago; queda 'confirmada' o 'cancelada' según el resultado"
+  crearReserva(habitacionId: ID!, fechaInicio: String!, fechaFin: String!): Reserva!
+}

@@ -1,9 +1,19 @@
-const crearApp = require('./app');
-const { PORT } = require('./config/env');
+const env = require('./config/env');
+const sequelize = require('./config/db');
+const createApp = require('./app');
 
-crearApp().then((app) => {
-  app.listen(PORT, () => {
-    console.log(`Servicio de Usuarios escuchando en el puerto ${PORT}`);
-    console.log(`GraphQL disponible en http://localhost:${PORT}/graphql`);
+async function main() {
+  await sequelize.authenticate();
+  await sequelize.sync(); // crea la tabla 'perfiles' si no existe
+
+  const app = await createApp();
+
+  app.listen(env.port, () => {
+    console.log(`[usuarios-service] escuchando en puerto ${env.port}`);
   });
+}
+
+main().catch((err) => {
+  console.error('[usuarios-service] error al iniciar:', err);
+  process.exit(1);
 });

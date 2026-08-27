@@ -1,0 +1,237 @@
+{
+  "info": {
+    "name": "Practica 4 - Sistema de Reserva de Hoteles",
+    "description": "Contrato de microservicios: Auth P2 + API Gateway + Usuarios/Reservas/Resenas (GraphQL/REST vía Gateway) + Pagos (interno, solo referencia).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080" },
+    { "key": "email", "value": "rodrigo.test@example.com" },
+    { "key": "password", "value": "Password123!" },
+    { "key": "hotelId", "value": "11111111-1111-1111-1111-111111111111" },
+    { "key": "habitacionId", "value": "22222222-2222-2222-2222-222222222222" }
+  ],
+  "item": [
+    {
+      "name": "Auth P2 (via Gateway, passthrough)",
+      "item": [
+        {
+          "name": "Registro",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/auth/register", "host": ["{{baseUrl}}"], "path": ["api", "auth", "register"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Rodrigo Test\",\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Login",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/auth/login", "host": ["{{baseUrl}}"], "path": ["api", "auth", "login"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Ver sesion actual",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/api/auth/me", "host": ["{{baseUrl}}"], "path": ["api", "auth", "me"] }
+          }
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "url": { "raw": "{{baseUrl}}/api/auth/logout", "host": ["{{baseUrl}}"], "path": ["api", "auth", "logout"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Usuarios (GraphQL via Gateway)",
+      "item": [
+        {
+          "name": "Actualizar mi perfil",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/usuarios/graphql", "host": ["{{baseUrl}}"], "path": ["api", "usuarios", "graphql"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"mutation($input: PerfilInput!) { actualizarMiPerfil(input: $input) { id telefono direccion preferencias } }\",\n  \"variables\": { \"input\": { \"telefono\": \"12345678\", \"direccion\": \"Zona 1, Guatemala\", \"preferencias\": \"vista al mar\" } }\n}"
+            }
+          }
+        },
+        {
+          "name": "Ver mi perfil",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/usuarios/graphql", "host": ["{{baseUrl}}"], "path": ["api", "usuarios", "graphql"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"{ miPerfil { id telefono direccion preferencias } }\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Listar perfiles (solo Admin)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/usuarios/graphql", "host": ["{{baseUrl}}"], "path": ["api", "usuarios", "graphql"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"{ perfiles { id userId telefono } }\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reservas (GraphQL via Gateway)",
+      "item": [
+        {
+          "name": "Ver hoteles y habitaciones",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/reservas/graphql", "host": ["{{baseUrl}}"], "path": ["api", "reservas", "graphql"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"{ hoteles { id nombre ciudad habitaciones { id tipo precioPorNoche capacidad } } }\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Crear reserva (dispara pago interno)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/reservas/graphql", "host": ["{{baseUrl}}"], "path": ["api", "reservas", "graphql"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"mutation($habitacionId: ID!, $fechaInicio: String!, $fechaFin: String!) { crearReserva(habitacionId: $habitacionId, fechaInicio: $fechaInicio, fechaFin: $fechaFin) { id estado montoTotal fechaInicio fechaFin } }\",\n  \"variables\": { \"habitacionId\": \"{{habitacionId}}\", \"fechaInicio\": \"2026-09-01\", \"fechaFin\": \"2026-09-03\" }\n}"
+            }
+          }
+        },
+        {
+          "name": "Ver mis reservas",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/reservas/graphql", "host": ["{{baseUrl}}"], "path": ["api", "reservas", "graphql"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"{ misReservas { id estado montoTotal fechaInicio fechaFin } }\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Listar todas las reservas (solo Admin)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/reservas/graphql", "host": ["{{baseUrl}}"], "path": ["api", "reservas", "graphql"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"{ reservas { id userId estado montoTotal } }\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Resenas (REST via Gateway)",
+      "item": [
+        {
+          "name": "Crear resena",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/resenas", "host": ["{{baseUrl}}"], "path": ["api", "resenas"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"hotelId\": \"{{hotelId}}\",\n  \"calificacion\": 5,\n  \"comentario\": \"Excelente atencion y ubicacion\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Ver resenas de un hotel",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/resenas/hotel/{{hotelId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "resenas", "hotel", "{{hotelId}}"]
+            }
+          }
+        },
+        {
+          "name": "Ver mis resenas",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/api/resenas/mias", "host": ["{{baseUrl}}"], "path": ["api", "resenas", "mias"] }
+          }
+        },
+        {
+          "name": "Listar todas las resenas (solo Admin)",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/api/resenas", "host": ["{{baseUrl}}"], "path": ["api", "resenas"] }
+          }
+        },
+        {
+          "name": "Eliminar resena (dueno o Admin)",
+          "request": {
+            "method": "DELETE",
+            "url": { "raw": "{{baseUrl}}/api/resenas/1", "host": ["{{baseUrl}}"], "path": ["api", "resenas", "1"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Pagos (interno - solo referencia, no expuesto por el Gateway)",
+      "item": [
+        {
+          "name": "[INTERNO] Procesar pago",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": {
+              "raw": "http://localhost:5002/api/pagos/procesar",
+              "host": ["localhost"],
+              "port": "5002",
+              "path": ["api", "pagos", "procesar"]
+            },
+            "description": "Solo alcanzable dentro de la red de Docker (llamado por reservas-service). Se documenta aqui como referencia del contrato; no es accesible desde fuera del host salvo publicando el puerto manualmente para depuracion.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reservaId\": \"uuid-de-una-reserva\",\n  \"monto\": 900.00,\n  \"userId\": 1\n}"
+            }
+          }
+        },
+        {
+          "name": "[INTERNO] Ver pagos de una reserva",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "http://localhost:5002/api/pagos/reserva/uuid-de-una-reserva",
+              "host": ["localhost"],
+              "port": "5002",
+              "path": ["api", "pagos", "reserva", "uuid-de-una-reserva"]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -6,33 +6,22 @@ const { expressMiddleware } = require('@apollo/server/express4');
 
 const typeDefs = require('./graphql/typeDefs');
 const resolvers = require('./graphql/resolvers');
-const sequelize = require('./config/database');
+const buildContext = require('./graphql/context');
 
-async function crearApp() {
+async function createApp() {
   const app = express();
+  app.use(cors());
 
-  app.get('/health', (req, res) => res.json({ status: 'ok', service: 'usuarios-service' }));
+  app.get('/health', (req, res) => {
+    res.status(200).json({ status: 'ok', service: 'usuarios-service' });
+  });
 
   const apolloServer = new ApolloServer({ typeDefs, resolvers });
   await apolloServer.start();
 
-  app.use(
-    '/graphql',
-    cors(),
-    json(),
-    expressMiddleware(apolloServer, {
-      // El API Gateway ya validó la sesión y reenvía X-User-Id / X-User-Role.
-      // Ese contexto llega a cada resolver para aplicar la regla "propio vs todo".
-      context: async ({ req }) => ({
-        userId: req.headers['x-user-id'],
-        role: req.headers['x-user-role'],
-      }),
-    })
-  );
-
-  await sequelize.sync();
+  app.use('/graphql', json(), expressMiddleware(apolloServer, { context: buildContext }));
 
   return app;
 }
 
-module.exports = crearApp;
+module.exports = createApp;

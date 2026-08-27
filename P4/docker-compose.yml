@@ -1,24 +1,16 @@
-version: "3.9"
+networks:
+  hotel-net:
+    driver: bridge
 
-# Sistema de Reserva de Hoteles - Práctica 4 Software Avanzado
-# Un solo comando levanta todo: docker compose up --build
-#
-# Antes de levantar, copia cada archivo .env.example a .env dentro de su
-# propia carpeta de servicio (auth-service/.env, usuarios-service/.env, etc.)
+volumes:
+  usuarios-db-data:
+  reservas-db-data:
+  pagos-db-data:
+  resenas-db-data:
 
 services:
-  # ---------------------------------------------------------------------
-  # Bases de datos (una por microservicio con estado propio)
-  # ---------------------------------------------------------------------
-  auth-db:
-    image: postgres:16-alpine
-    environment:
-      POSTGRES_DB: auth_db
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
-    volumes:
-      - auth_db_data:/var/lib/postgresql/data
-    networks: [hotel-net]
+  # ── Bases de datos (una por microservicio de negocio) ──
+  # Auth P2 usa Supabase (nube) vía su propio .env; no lleva contenedor de BD aquí.
 
   usuarios-db:
     image: postgres:16-alpine
@@ -27,8 +19,14 @@ services:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
     volumes:
-      - usuarios_db_data:/var/lib/postgresql/data
+      - usuarios-db-data:/var/lib/postgresql/data
     networks: [hotel-net]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -p 5432 -U postgres"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+      start_period: 15s
 
   reservas-db:
     image: postgres:16-alpine
@@ -37,8 +35,14 @@ services:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
     volumes:
-      - reservas_db_data:/var/lib/postgresql/data
+      - reservas-db-data:/var/lib/postgresql/data
     networks: [hotel-net]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -p 5432 -U postgres"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+      start_period: 15s
 
   pagos-db:
     image: postgres:16-alpine
@@ -47,8 +51,14 @@ services:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
     volumes:
-      - pagos_db_data:/var/lib/postgresql/data
+      - pagos-db-data:/var/lib/postgresql/data
     networks: [hotel-net]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -p 5432 -U postgres"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+      start_period: 15s
 
   resenas-db:
     image: postgres:16-alpine
@@ -57,84 +67,133 @@ services:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
     volumes:
-      - resenas_db_data:/var/lib/postgresql/data
+      - resenas-db-data:/var/lib/postgresql/data
     networks: [hotel-net]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -p 5432 -U postgres"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+      start_period: 15s
 
-  # ---------------------------------------------------------------------
-  # Auth / Authorization (Práctica 2)
-  # ---------------------------------------------------------------------
+  # ── Auth P2 (ya existente) ──
+
   auth-service:
-    build: ./auth-service
-    env_file: ./auth-service/.env
-    environment:
-      DATABASE_URL: postgresql://postgres:postgres@auth-db:5432/auth_db
-    depends_on: [auth-db, authorization-service]
+    build: ./backend-auth
+    env_file:
+      - ./backend-auth/.env
     networks: [hotel-net]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:4000/health || exit 1"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+      start_period: 10s
 
   authorization-service:
-    build: ./authorization-service
-    env_file: ./authorization-service/.env
+    build: ./backend-authorization
+    env_file:
+      - ./backend-authorization/.env
     networks: [hotel-net]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:4001/api/health || exit 1"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+      start_period: 10s
 
-  # ---------------------------------------------------------------------
-  # Microservicios de negocio
-  # ---------------------------------------------------------------------
+  # ── Microservicios de negocio ──
+
   usuarios-service:
     build: ./usuarios-service
-    env_file: ./usuarios-service/.env
     environment:
-      DB_HOST: usuarios-db
-    depends_on: [usuarios-db]
+      PORT: 4001
+      DATABASE_URL: postgres://postgres:postgres@usuarios-db:5432/usuarios_db
     networks: [hotel-net]
-
-  pagos-service:
-    build: ./pagos-service
-    env_file: ./pagos-service/.env
-    environment:
-      DB_HOST: pagos-db
-    depends_on: [pagos-db]
-    networks: [hotel-net]
+    depends_on:
+      usuarios-db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:4001/health || exit 1"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+      start_period: 10s
 
   reservas-service:
     build: ./reservas-service
-    env_file: ./reservas-service/.env
     environment:
-      DB_HOST: reservas-db
-      PAGOS_SERVICE_URL: http://pagos-service:6000
-    depends_on: [reservas-db, pagos-service]
+      PORT: 5001
+      DATABASE_URL: postgresql://postgres:postgres@reservas-db:5432/reservas_db
+      PAGOS_SERVICE_URL: http://pagos-service:5002
     networks: [hotel-net]
+    depends_on:
+      reservas-db:
+        condition: service_healthy
+      pagos-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:5001/health')\" || exit 1"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+      start_period: 10s
+
+  pagos-service:
+    build: ./pagos-service
+    environment:
+      PORT: 5002
+      DATABASE_URL: postgresql://postgres:postgres@pagos-db:5432/pagos_db
+      TASA_APROBACION: 0.9
+    networks: [hotel-net]
+    depends_on:
+      pagos-db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:5002/health')\" || exit 1"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+      start_period: 10s
 
   resenas-service:
     build: ./resenas-service
-    env_file: ./resenas-service/.env
     environment:
-      DB_HOST: resenas-db
-    depends_on: [resenas-db]
+      PORT: 4002
+      DATABASE_URL: postgres://postgres:postgres@resenas-db:5432/resenas_db
     networks: [hotel-net]
+    depends_on:
+      resenas-db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:4002/health || exit 1"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+      start_period: 10s
 
-  # ---------------------------------------------------------------------
-  # API Gateway (único puerto expuesto al exterior)
-  # ---------------------------------------------------------------------
+  # ── API Gateway (único puerto expuesto al host) ──
+
   api-gateway:
     build: ./api-gateway
-    env_file: ./api-gateway/.env
+    environment:
+      PORT: 8080
+      AUTH_SERVICE_URL: http://auth-service:4000
+      AUTHORIZATION_SERVICE_URL: http://authorization-service:4001/api/authorize
+      USUARIOS_SERVICE_URL: http://usuarios-service:4001
+      RESERVAS_SERVICE_URL: http://reservas-service:5001
+      RESENAS_SERVICE_URL: http://resenas-service:4002
     ports:
       - "8080:8080"
-    depends_on:
-      - auth-service
-      - authorization-service
-      - usuarios-service
-      - reservas-service
-      - resenas-service
     networks: [hotel-net]
-
-networks:
-  hotel-net:
-    driver: bridge
-
-volumes:
-  auth_db_data:
-  usuarios_db_data:
-  reservas_db_data:
-  pagos_db_data:
-  resenas_db_data:
+    depends_on:
+      auth-service:
+        condition: service_healthy
+      authorization-service:
+        condition: service_healthy
+      usuarios-service:
+        condition: service_healthy
+      reservas-service:
+        condition: service_healthy
+      resenas-service:
+        condition: service_healthy

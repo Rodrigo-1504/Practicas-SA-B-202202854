@@ -1,32 +1,32 @@
 import requests
 
-from ..config import Config
+from app.config.settings import Config
 
 
 class PagosClient:
     """
-    Encapsula la comunicación con el Servicio de Pagos.
-    Este cliente solo lo usa el Servicio de Reservas: Pagos nunca
-    se expone al API Gateway ni al frontend directamente.
+    Única responsabilidad: hablar con el microservicio de Pagos.
+    Reservas nunca expone Pagos hacia afuera; esta es la única
+    forma en que un pago se dispara, siempre desde el backend.
     """
 
-    def __init__(self, base_url: str = None, timeout: int = 5):
+    def __init__(self, base_url=None, timeout=None):
         self.base_url = base_url or Config.PAGOS_SERVICE_URL
-        self.timeout = timeout
+        self.timeout = timeout or Config.PAGOS_TIMEOUT_SECONDS
 
-    def procesar_pago(self, reserva_id: str, monto: float, metodo_pago: str) -> dict:
-        """
-        Pide al Servicio de Pagos que procese el cobro de una reserva.
-        Devuelve el pago creado, incluyendo su estado (aprobado/rechazado).
-        """
-        respuesta = requests.post(
-            f"{self.base_url}/pagos",
-            json={
-                "reservaId": reserva_id,
-                "monto": monto,
-                "metodoPago": metodo_pago,
-            },
-            timeout=self.timeout,
-        )
-        respuesta.raise_for_status()
-        return respuesta.json()
+    def procesar_pago(self, reserva_id, monto, user_id):
+        try:
+            response = requests.post(
+                f"{self.base_url}/api/pagos/procesar",
+                json={"reservaId": reserva_id, "monto": monto, "userId": user_id},
+                timeout=self.timeout,
+            )
+            response.raise_for_status()
+            data = response.json()
+            return data.get("estado") == "aprobado"
+        except requests.RequestException as exc:
+            print(f"[reservas-service] error al contactar pagos-service: {exc}")
+            return False
+
+
+pagos_client = PagosClient()
