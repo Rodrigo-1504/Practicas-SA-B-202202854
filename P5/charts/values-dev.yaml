@@ -1,0 +1,58 @@
+# values-dev.yaml — Sobreescritura para ambiente de desarrollo local
+# Helm los fusiona: valores aquí ganan sobre values.yaml base
+
+global:
+  imagePullPolicy: IfNotPresent # no hace pull si la imagen ya existe localmente
+  logLevel: "debug"
+
+# En dev usamos 1 réplica para ahorrar recursos del clúster local
+gateway:
+  replicaCount: 1
+  image:
+    tag: "dev"
+  resources:
+    limits:
+      cpu: "200m"
+      memory: "256Mi"
+
+auth:
+  replicaCount: 1
+  image:
+    tag: "dev"
+
+users:
+  replicaCount: 1
+  image:
+    tag: "dev"
+
+reservations:
+  replicaCount: 1
+  image:
+    tag: "dev"
+
+payments:
+  replicaCount: 1
+  image:
+    tag: "dev"
+
+reviews:
+  replicaCount: 1
+  image:
+    tag: "dev"
+
+# HPA: mínimo 1 en dev para no consumir CPU innecesariamente
+hpa:
+  minReplicas: 1
+  maxReplicas: 2
+  targetCPUUtilizationPercentage: 80
+
+# RabbitMQ: sin persistencia en dev (se pierde al reiniciar, pero es más rápido)
+rabbitmq:
+  persistence:
+    enabled: false
+
+# PostgreSQL: volumen pequeño
+postgresql:
+  primary:
+    persistence:
+      size: 1Gi

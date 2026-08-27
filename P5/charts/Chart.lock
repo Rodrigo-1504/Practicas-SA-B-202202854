@@ -1,0 +1,27 @@
+dependencies:
+- name: rabbitmq
+  repository: https://charts.bitnami.com/bitnami
+  version: 14.7.0
+- name: postgresql
+  repository: https://charts.bitnami.com/bitnami
+  version: 15.5.38
+- name: auth
+  repository: file://charts/auth
+  version: 1.0.0
+- name: users
+  repository: file://charts/users
+  version: 1.0.0
+- name: reservations
+  repository: file://charts/reservations
+  version: 1.0.0
+- name: payments
+  repository: file://charts/payments
+  version: 1.0.0
+- name: reviews
+  repository: file://charts/reviews
+  version: 1.0.0
+- name: gateway
+  repository: file://charts/gateway
+  version: 1.0.0
+digest: sha256:cb260ea63f73e240a4e7fdfa5ea09c0d33e3440b78966fede2c9a45677517ae0
+generated: "2026-08-27T16:37:00.217098927-06:00"

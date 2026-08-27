@@ -1,0 +1,291 @@
+# ════════════════════════════════════════════════════════════════════
+# values.yaml — Valores BASE del chart sa-platform
+# Estos valores se aplican en todos los ambientes.
+# values-dev.yaml y values-prod.yaml sobreescriben solo lo que cambia.
+# ════════════════════════════════════════════════════════════════════
+
+# Nombre opcional para sobreescribir el nombre del chart en los recursos
+nameOverride: ""
+
+# ─── NAMESPACE ──────────────────────────────────────────────────────
+# El chart crea este namespace; no lo crees manualmente.
+# Se usa en templates/namespace.yaml
+namespace: sa-p5
+
+# ─── GLOBAL (heredable por subcharts) ───────────────────────────────
+global:
+  # Registro de imágenes (si usas Docker Hub, déjalo vacío)
+  imageRegistry: ""
+  # Política de pull: Always en prod, IfNotPresent en dev/local
+  imagePullPolicy: IfNotPresent
+  # Nivel de log para todos los servicios
+  logLevel: "info"
+
+# ════════════════════════════════════════════════════════════════════
+# MICROSERVICIOS
+# Cada bloque configura un subchart en charts/charts/<nombre>/
+# ════════════════════════════════════════════════════════════════════
+
+# ─── API GATEWAY (Node.js) ──────────────────────────────────────────
+gateway:
+  enabled: true
+  replicaCount: 1
+  image:
+    repository: "202202854/sa-gateway" # tu imagen en Docker Hub
+    tag: "1.0.0"
+  service:
+    port: 3000
+  resources:
+    requests:
+      cpu: "100m"
+      memory: "128Mi"
+    limits:
+      cpu: "300m"
+      memory: "256Mi"
+  # Variables no sensibles → van al ConfigMap del gateway
+  extraEnv:
+    NODE_ENV: "development"
+    LOG_LEVEL: "info"
+    AUTH_SERVICE_URL: "http://auth-service:3001"
+    USERS_SERVICE_URL: "http://users-service:3002"
+    RESERVATIONS_SERVICE_URL: "http://reservations-service:8001"
+    PAYMENTS_SERVICE_URL: "http://payments-service:8002"
+    REVIEWS_SERVICE_URL: "http://reviews-service:3003"
+
+# ─── AUTH SERVICE (Node.js) ─────────────────────────────────────────
+auth:
+  enabled: true
+  replicaCount: 1
+  image:
+    repository: "202202854/sa-auth"
+    tag: "1.0.0"
+  service:
+    port: 3001
+  resources:
+    requests:
+      cpu: "100m"
+      memory: "128Mi"
+    limits:
+      cpu: "200m"
+      memory: "256Mi"
+  extraEnv:
+    NODE_ENV: "development"
+    LOG_LEVEL: "info"
+    JWT_EXPIRES_IN: "24h"
+
+# ─── USERS SERVICE (Node.js) ────────────────────────────────────────
+users:
+  enabled: true
+  replicaCount: 1
+  image:
+    repository: "202202854/sa-users"
+    tag: "1.0.0"
+  service:
+    port: 3002
+  resources:
+    requests:
+      cpu: "100m"
+      memory: "128Mi"
+    limits:
+      cpu: "200m"
+      memory: "256Mi"
+  extraEnv:
+    NODE_ENV: "development"
+    LOG_LEVEL: "info"
+
+# ─── RESERVATIONS SERVICE (Python) ──────────────────────────────────
+reservations:
+  enabled: true
+  replicaCount: 1
+  image:
+    repository: "202202854/sa-reservations"
+    tag: "1.0.0"
+  service:
+    port: 8001
+  resources:
+    requests:
+      cpu: "100m"
+      memory: "128Mi"
+    limits:
+      cpu: "200m"
+      memory: "256Mi"
+  extraEnv:
+    LOG_LEVEL: "info"
+    # Publicador asíncrono: cuando se crea una reserva, publica en RabbitMQ
+    RABBITMQ_QUEUE_RESERVATIONS: "reservations-created"
+
+# ─── PAYMENTS SERVICE (Python) ──────────────────────────────────────
+payments:
+  enabled: true
+  replicaCount: 1
+  image:
+    repository: "202202854/sa-payments"
+    tag: "1.0.0"
+  service:
+    port: 8002
+  resources:
+    requests:
+      cpu: "100m"
+      memory: "128Mi"
+    limits:
+      cpu: "200m"
+      memory: "256Mi"
+  extraEnv:
+    LOG_LEVEL: "info"
+    # Consumidor asíncrono: procesa eventos de reservas
+    RABBITMQ_QUEUE_RESERVATIONS: "reservations-created"
+    RABBITMQ_QUEUE_PAYMENTS: "payments-processed"
+
+# ─── REVIEWS SERVICE (Node.js) ──────────────────────────────────────
+reviews:
+  enabled: true
+  replicaCount: 1
+  image:
+    repository: "202202854/sa-reviews"
+    tag: "1.0.0"
+  service:
+    port: 3003
+  resources:
+    requests:
+      cpu: "100m"
+      memory: "128Mi"
+    limits:
+      cpu: "200m"
+      memory: "256Mi"
+  extraEnv:
+    NODE_ENV: "development"
+    LOG_LEVEL: "info"
+
+# ════════════════════════════════════════════════════════════════════
+# CRONJOBS
+# ════════════════════════════════════════════════════════════════════
+cronjobs:
+  # CronJob 1: inserta fecha GMT-6 + carné en la DB cada 2 minutos
+  recorder:
+    enabled: true
+    schedule: "*/2 * * * *"
+    image:
+      repository: "202202854/sa-cronjob-recorder"
+      tag: "1.0.0"
+    carnet: "202202854" # tu número de carné
+    timezone: "America/Guatemala"
+    resources:
+      requests:
+        cpu: "50m"
+        memory: "64Mi"
+
+  # CronJob 2: consulta registros y publica resumen en RabbitMQ cada 10 minutos
+  reporter:
+    enabled: true
+    schedule: "*/10 * * * *"
+    image:
+      repository: "202202854/sa-cronjob-reporter"
+      tag: "1.0.0"
+    rabbitmqQueue: "cronjob-reports"
+    resources:
+      requests:
+        cpu: "50m"
+        memory: "64Mi"
+
+# ════════════════════════════════════════════════════════════════════
+# INGRESS
+# ════════════════════════════════════════════════════════════════════
+ingress:
+  enabled: true
+  className: "nginx"
+  # host: dominio local para desarrollo (agrégalo a /etc/hosts → 127.0.0.1)
+  host: "sa-platform.local"
+  annotations:
+    nginx.ingress.kubernetes.io/rewrite-target: "/$2"
+  # Todas las rutas apuntan al Gateway; él enruta internamente
+  paths:
+    - path: /api(/|$)(.*)
+      pathType: Prefix
+      backend:
+        service: gateway
+        port: 3000
+  tls: [] # vacío en dev; en prod agrega el secret del certificado
+
+# ════════════════════════════════════════════════════════════════════
+# HPA — Horizontal Pod Autoscaler
+# Se aplica solo a los microservicios que reciben tráfico externo
+# ════════════════════════════════════════════════════════════════════
+hpa:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 5
+  targetCPUUtilizationPercentage: 70
+
+# ════════════════════════════════════════════════════════════════════
+# RESOURCE QUOTA + LIMIT RANGE del namespace sa-p5
+# ════════════════════════════════════════════════════════════════════
+resourceQuota:
+  enabled: true
+  hard:
+    requests.cpu: "4"
+    requests.memory: "4Gi"
+    limits.cpu: "8"
+    limits.memory: "8Gi"
+    pods: "30"
+
+limitRange:
+  enabled: true
+  default:
+    cpu: "200m"
+    memory: "256Mi"
+  defaultRequest:
+    cpu: "100m"
+    memory: "128Mi"
+
+# ════════════════════════════════════════════════════════════════════
+# DEPENDENCIA: RabbitMQ (chart de Bitnami)
+# Helm pasa estos valores directamente al chart de RabbitMQ.
+# La clave debe coincidir exactamente con el nombre en Chart.yaml.
+# ════════════════════════════════════════════════════════════════════
+rabbitmq:
+  enabled: true
+  auth:
+    # IMPORTANTE: estos valores son ficticios.
+    # Los reales van en values-prod.yaml o se inyectan como Secret externo.
+    # El Secret real NUNCA se commitea al repositorio.
+    username: "sa_user"
+    password: "CHANGE_ME" # sobreescrito por Secret en producción
+    erlangCookie: "CHANGE_ME_COOKIE"
+  persistence:
+    enabled: true
+    size: 1Gi
+  # Solo ClusterIP — no NodePort ni LoadBalancer (requisito E)
+  service:
+    type: ClusterIP
+  # Recursos mínimos para entorno local
+  resources:
+    requests:
+      cpu: "200m"
+      memory: "256Mi"
+    limits:
+      cpu: "500m"
+      memory: "512Mi"
+
+# ════════════════════════════════════════════════════════════════════
+# DEPENDENCIA: PostgreSQL (chart de Bitnami)
+# Desplegado como StatefulSet con PVC automáticamente por Bitnami.
+# ════════════════════════════════════════════════════════════════════
+postgresql:
+  enabled: true
+  auth:
+    username: "sa_user"
+    password: "CHANGE_ME" # sobreescrito por Secret en producción
+    database: "sa_platform"
+  primary:
+    persistence:
+      enabled: true
+      size: 2Gi
+    resources:
+      requests:
+        cpu: "200m"
+        memory: "256Mi"
+      limits:
+        cpu: "500m"
+        memory: "512Mi"
+  service:
+    type: ClusterIP # nunca NodePort (requisito E)

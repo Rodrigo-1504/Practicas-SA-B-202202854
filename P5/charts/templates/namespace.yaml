@@ -1,0 +1,11 @@
+# Crea el namespace sa-p5. Al estar dentro del chart, helm lo gestiona.
+# "keep" evita que helm uninstall lo borre accidentalmente con los datos.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: {{ .Values.namespace }}
+  labels:
+    {{- include "sa-platform.labels" . | nindent 4 }}
+    app.kubernetes.io/component: namespace
+  annotations:
+    helm.sh/resource-policy: keep

@@ -1,0 +1,24 @@
+# values.yaml del subchart reviews
+# Los valores reales los hereda del chart padre (sa-platform).
+# Solo define aquí defaults específicos de este subchart
+# que no tienen sentido en el chart padre.
+
+replicaCount: 1
+
+image:
+  repository: ""    # se sobreescribe desde el chart padre
+  tag: "latest"
+
+service:
+  type: ClusterIP
+  port: 3000
+
+resources:
+  requests:
+    cpu: "100m"
+    memory: "128Mi"
+  limits:
+    cpu: "200m"
+    memory: "256Mi"
+
+extraEnv: {}

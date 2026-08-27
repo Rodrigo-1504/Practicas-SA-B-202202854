@@ -1,0 +1,17 @@
+*.pdf
+
+# Valores reales con credenciales — NUNCA al repositorio
+values.secret.yaml
+values.local.yaml
+*.secret.yaml
+
+# Dependencias descargadas por helm dependency update
+charts/charts/*.tgz
+
+# Archivos generados por el sistema operativo
+.DS_Store
+Thumbs.db
+
+# Variables de entorno locales
+.env
+.env.local
