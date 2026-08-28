@@ -2,7 +2,7 @@
 # Helm los fusiona: valores aquí ganan sobre values.yaml base
 
 global:
-  imagePullPolicy: IfNotPresent # no hace pull si la imagen ya existe localmente
+  imagePullPolicy: Never
   logLevel: "debug"
 
 # En dev usamos 1 réplica para ahorrar recursos del clúster local

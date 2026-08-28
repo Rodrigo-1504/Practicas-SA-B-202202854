@@ -3,7 +3,7 @@ from datetime import date
 from app.models.reserva import Reserva
 from app.repositories.hotel_repository import hotel_repository
 from app.repositories.reserva_repository import reserva_repository
-from app.services.pagos_client import pagos_client
+from app.messaging import publish_reserva_creada   # ← agregar este import
 
 
 class ReservaNoValidaError(Exception):
@@ -18,12 +18,6 @@ def _calcular_monto(habitacion, fecha_inicio, fecha_fin):
 
 
 def crear_reserva(user_id, habitacion_id, fecha_inicio: date, fecha_fin: date):
-    """
-    Regla de negocio principal: una reserva solo se confirma cuando
-    el pago se completa correctamente. Se crea en 'pendiente', se
-    intenta el pago de inmediato contra pagos-service, y según el
-    resultado queda 'confirmada' o 'cancelada'.
-    """
     habitacion = hotel_repository.find_habitacion_by_id(habitacion_id)
     if not habitacion:
         raise ReservaNoValidaError("La habitación no existe")
@@ -40,7 +34,17 @@ def crear_reserva(user_id, habitacion_id, fecha_inicio: date, fecha_fin: date):
     )
     reserva_repository.create(reserva)
 
-    pago_aprobado = pagos_client.procesar_pago(reserva.id, monto, user_id)
+    # ── CAMBIO CLAVE: publicar evento asíncrono en vez de llamar a pagos por HTTP ──
+    # Ya no se importa ni llama a pagos_client.procesar_pago()
+    publish_reserva_creada({
+        "id": str(reserva.id),
+        "user_id": str(reserva.user_id),
+        "habitacion_id": str(reserva.habitacion_id),
+        "fecha_inicio": str(reserva.fecha_inicio),
+        "fecha_fin": str(reserva.fecha_fin),
+        "monto_total": float(reserva.monto_total)
+    })
 
-    nuevo_estado = "confirmada" if pago_aprobado else "cancelada"
-    return reserva_repository.update_estado(reserva, nuevo_estado)
+    # Retorna inmediatamente con estado "pendiente"
+    # pagos-service actualizará el estado cuando procese el mensaje
+    return reserva

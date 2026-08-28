@@ -59,6 +59,16 @@ spec:
             - name: DB_HOST
               value: {{ .Release.Name }}-postgresql
 
+            - name: RABBITMQ_HOST
+              value: "{{ .Release.Name }}-rabbitmq"
+            - name: RABBITMQ_USER
+              value: "sa_user"
+            - name: RABBITMQ_PASSWORD
+              valueFrom:
+              secretKeyRef:
+                # Bitnami crea este Secret automáticamente con este nombre
+                name: "{{ .Release.Name }}-rabbitmq"
+                key: rabbitmq-password
           securityContext:
             {{- include "sa-platform.securityContext" . | nindent 12 }}
 

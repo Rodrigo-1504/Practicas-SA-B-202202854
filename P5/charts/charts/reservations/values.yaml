@@ -22,3 +22,6 @@ extraEnv:
   DB_NAME: "sa_platform"
   DB_USER: "sa_user"
   RABBITMQ_QUEUE_RESERVATIONS: "reservations-created"
+  RABBITMQ_HOST: "" # se sobreescribe desde el chart padre con el nombre del release
+  RABBITMQ_PORT: "5672"
+  RABBITMQ_QUEUE_RESERVACIONES: "reservas-creadas"

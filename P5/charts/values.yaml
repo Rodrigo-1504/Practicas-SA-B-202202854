@@ -268,7 +268,6 @@ rabbitmq:
   auth:
     # IMPORTANTE: estos valores son ficticios.
     # Los reales van en values-prod.yaml o se inyectan como Secret externo.
-    # El Secret real NUNCA se commitea al repositorio.
     username: "sa_user"
     password: "CHANGE_ME" # sobreescrito por Secret en producción
     erlangCookie: "CHANGE_ME_COOKIE"
