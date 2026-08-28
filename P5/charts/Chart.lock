@@ -8,6 +8,9 @@ dependencies:
 - name: auth
   repository: file://charts/auth
   version: 1.0.0
+- name: authorization
+  repository: file://charts/authorization
+  version: 1.0.0
 - name: users
   repository: file://charts/users
   version: 1.0.0
@@ -23,5 +26,5 @@ dependencies:
 - name: gateway
   repository: file://charts/gateway
   version: 1.0.0
-digest: sha256:cb260ea63f73e240a4e7fdfa5ea09c0d33e3440b78966fede2c9a45677517ae0
-generated: "2026-08-27T16:37:00.217098927-06:00"
+digest: sha256:c06e4da4451ab5a61ad45fefbf7733496ad40b52042c115bd5a94bfb9731bf55
+generated: "2026-08-27T21:38:36.957489661-06:00"

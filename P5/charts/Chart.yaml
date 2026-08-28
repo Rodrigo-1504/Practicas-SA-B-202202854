@@ -41,6 +41,11 @@ dependencies:
     repository: "file://charts/auth"
     condition: auth.enabled
 
+  - name: authorization
+    version: "1.0.0"
+    repository: "file://charts/authorization"
+    condition: authorization.enabled
+
   - name: users
     version: "1.0.0"
     repository: "file://charts/users"

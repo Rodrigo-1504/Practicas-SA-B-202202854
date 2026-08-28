@@ -34,7 +34,7 @@ gateway:
     repository: "202202854/sa-gateway" # tu imagen en Docker Hub
     tag: "1.0.0"
   service:
-    port: 3000
+    port: 8080
   resources:
     requests:
       cpu: "100m"
@@ -46,11 +46,12 @@ gateway:
   extraEnv:
     NODE_ENV: "development"
     LOG_LEVEL: "info"
-    AUTH_SERVICE_URL: "http://auth-service:3001"
-    USERS_SERVICE_URL: "http://users-service:3002"
-    RESERVATIONS_SERVICE_URL: "http://reservations-service:8001"
-    PAYMENTS_SERVICE_URL: "http://payments-service:8002"
-    REVIEWS_SERVICE_URL: "http://reviews-service:3003"
+    AUTH_SERVICE_URL: "http://auth-service:4000"
+    AUTHORIZATION_SERVICE_URL: "http://authorization-service:4001/api/authorize"
+    USUARIOS_SERVICE_URL: "http://usuarios-service:4001"
+    RESERVAS_SERVICE_URL: "http://reservas-service:5001"
+    PAGOS_SERVICE_URL: "http://pagos-service:5002"
+    RESENAS_SERVICE_URL: "http://resenas-service:4002"
 
 # ─── AUTH SERVICE (Node.js) ─────────────────────────────────────────
 auth:
@@ -60,7 +61,7 @@ auth:
     repository: "202202854/sa-auth"
     tag: "1.0.0"
   service:
-    port: 3001
+    port: 4000
   resources:
     requests:
       cpu: "100m"
@@ -73,6 +74,26 @@ auth:
     LOG_LEVEL: "info"
     JWT_EXPIRES_IN: "24h"
 
+# ─── AUTHORIZATION SERVICE (Node.js) ──────────────────────────────────────
+authorization:
+  enabled: true
+  replicaCount: 1
+  image:
+    repository: "202202854/sa-authorization"
+    tag: "1.0.0"
+  service:
+    port: 4001
+  resources:
+    requests:
+      cpu: "100m"
+      memory: "128Mi"
+    limits:
+      cpu: "200m"
+      memory: "256Mi"
+  extraEnv:
+    NODE_ENV: "development"
+    LOG_LEVEL: "info"
+
 # ─── USERS SERVICE (Node.js) ────────────────────────────────────────
 users:
   enabled: true
@@ -81,7 +102,7 @@ users:
     repository: "202202854/sa-users"
     tag: "1.0.0"
   service:
-    port: 3002
+    port: 4001
   resources:
     requests:
       cpu: "100m"
@@ -101,7 +122,7 @@ reservations:
     repository: "202202854/sa-reservations"
     tag: "1.0.0"
   service:
-    port: 8001
+    port: 5001
   resources:
     requests:
       cpu: "100m"
@@ -122,7 +143,7 @@ payments:
     repository: "202202854/sa-payments"
     tag: "1.0.0"
   service:
-    port: 8002
+    port: 5002
   resources:
     requests:
       cpu: "100m"
@@ -144,7 +165,7 @@ reviews:
     repository: "202202854/sa-reviews"
     tag: "1.0.0"
   service:
-    port: 3003
+    port: 4002
   resources:
     requests:
       cpu: "100m"
