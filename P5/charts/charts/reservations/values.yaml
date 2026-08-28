@@ -1,18 +1,13 @@
-# values.yaml del subchart reservations
-# Los valores reales los hereda del chart padre (sa-platform).
-# Solo define aquí defaults específicos de este subchart
-# que no tienen sentido en el chart padre.
-
 replicaCount: 1
-
 image:
-  repository: ""    # se sobreescribe desde el chart padre
+  repository: "202202854/sa-reservations"
   tag: "latest"
-
 service:
   type: ClusterIP
-  port: 3000
-
+  port: 8001
+jwtSecret: ""
+dbPassword: ""
+rabbitmqPassword: ""
 resources:
   requests:
     cpu: "100m"
@@ -20,5 +15,10 @@ resources:
   limits:
     cpu: "200m"
     memory: "256Mi"
-
-extraEnv: {}
+extraEnv:
+  LOG_LEVEL: "info"
+  DB_HOST: "postgresql"
+  DB_PORT: "5432"
+  DB_NAME: "sa_platform"
+  DB_USER: "sa_user"
+  RABBITMQ_QUEUE_RESERVATIONS: "reservations-created"
