@@ -1,37 +1,20 @@
-# ════════════════════════════════════════════════════════════════════
 # values.yaml — Valores BASE del chart sa-platform
-# Estos valores se aplican en todos los ambientes.
-# values-dev.yaml y values-prod.yaml sobreescriben solo lo que cambia.
-# ════════════════════════════════════════════════════════════════════
 
-# Nombre opcional para sobreescribir el nombre del chart en los recursos
 nameOverride: ""
 
-# ─── NAMESPACE ──────────────────────────────────────────────────────
-# El chart crea este namespace; no lo crees manualmente.
-# Se usa en templates/namespace.yaml
 namespace: sa-p5
 
-# ─── GLOBAL (heredable por subcharts) ───────────────────────────────
 global:
-  # Registro de imágenes (si usas Docker Hub, déjalo vacío)
   imageRegistry: ""
-  # Política de pull: Always en prod, IfNotPresent en dev/local
   imagePullPolicy: IfNotPresent
-  # Nivel de log para todos los servicios
   logLevel: "info"
-
-# ════════════════════════════════════════════════════════════════════
-# MICROSERVICIOS
-# Cada bloque configura un subchart en charts/charts/<nombre>/
-# ════════════════════════════════════════════════════════════════════
 
 # ─── API GATEWAY (Node.js) ──────────────────────────────────────────
 gateway:
   enabled: true
   replicaCount: 1
   image:
-    repository: "202202854/sa-gateway" # tu imagen en Docker Hub
+    repository: "202202854/sa-gateway"
     tag: "1.0.0"
   service:
     port: 8080
@@ -42,16 +25,15 @@ gateway:
     limits:
       cpu: "300m"
       memory: "256Mi"
-  # Variables no sensibles → van al ConfigMap del gateway
   extraEnv:
     NODE_ENV: "development"
     LOG_LEVEL: "info"
     AUTH_SERVICE_URL: "http://auth-service:4000"
     AUTHORIZATION_SERVICE_URL: "http://authorization-service:4001/api/authorize"
-    USUARIOS_SERVICE_URL: "http://usuarios-service:4001"
-    RESERVAS_SERVICE_URL: "http://reservas-service:5001"
-    PAGOS_SERVICE_URL: "http://pagos-service:5002"
-    RESENAS_SERVICE_URL: "http://resenas-service:4002"
+    USUARIOS_SERVICE_URL: "http://users-service:4001"
+    RESERVAS_SERVICE_URL: "http://reservations-service:5001"
+    PAGOS_SERVICE_URL: "http://payments-service:5002"
+    RESENAS_SERVICE_URL: "http://reviews-service:4002"
 
 # ─── AUTH SERVICE (Node.js) ─────────────────────────────────────────
 auth:
@@ -74,7 +56,7 @@ auth:
     LOG_LEVEL: "info"
     JWT_EXPIRES_IN: "24h"
 
-# ─── AUTHORIZATION SERVICE (Node.js) ──────────────────────────────────────
+# ─── AUTHORIZATION SERVICE (Node.js) ───────────────────────────────
 authorization:
   enabled: true
   replicaCount: 1
@@ -113,6 +95,8 @@ users:
   extraEnv:
     NODE_ENV: "development"
     LOG_LEVEL: "info"
+    DATABASE_URL: "postgres://sa_user:postgres@postgresql.sa-p5.svc.cluster.local:5432/sa_platform"
+    databaseUrl: "postgres://sa_user:postgres@postgresql.sa-p5.svc.cluster.local:5432/sa_platform"
 
 # ─── RESERVATIONS SERVICE (Python) ──────────────────────────────────
 reservations:
@@ -132,7 +116,13 @@ reservations:
       memory: "256Mi"
   extraEnv:
     LOG_LEVEL: "info"
-    # Publicador asíncrono: cuando se crea una reserva, publica en RabbitMQ
+    # IMPORTANTE: Usar postgresql:// para SQLAlchemy
+    DATABASE_URL: "postgresql://sa_user:postgres@postgresql.sa-p5.svc.cluster.local:5432/sa_platform"
+    databaseUrl: "postgresql://sa_user:postgres@postgresql.sa-p5.svc.cluster.local:5432/sa_platform"
+    RABBITMQ_HOST: "rabbitmq.sa-p5.svc.cluster.local"
+    RABBITMQ_PORT: "5672"
+    RABBITMQ_USER: "sa_user"
+    RABBITMQ_PASS: "rabbitmq_dev_pass_123"
     RABBITMQ_QUEUE_RESERVATIONS: "reservations-created"
 
 # ─── PAYMENTS SERVICE (Python) ──────────────────────────────────────
@@ -153,7 +143,13 @@ payments:
       memory: "256Mi"
   extraEnv:
     LOG_LEVEL: "info"
-    # Consumidor asíncrono: procesa eventos de reservas
+    # IMPORTANTE: Usar postgresql:// para SQLAlchemy
+    DATABASE_URL: "postgresql://sa_user:postgres@postgresql.sa-p5.svc.cluster.local:5432/sa_platform"
+    databaseUrl: "postgresql://sa_user:postgres@postgresql.sa-p5.svc.cluster.local:5432/sa_platform"
+    RABBITMQ_HOST: "rabbitmq.sa-p5.svc.cluster.local"
+    RABBITMQ_PORT: "5672"
+    RABBITMQ_USER: "sa_user"
+    RABBITMQ_PASS: "rabbitmq_dev_pass_123"
     RABBITMQ_QUEUE_RESERVATIONS: "reservations-created"
     RABBITMQ_QUEUE_PAYMENTS: "payments-processed"
 
@@ -176,26 +172,24 @@ reviews:
   extraEnv:
     NODE_ENV: "development"
     LOG_LEVEL: "info"
+    DATABASE_URL: "postgres://sa_user:postgres@postgresql.sa-p5.svc.cluster.local:5432/sa_platform"
+    databaseUrl: "postgres://sa_user:postgres@postgresql.sa-p5.svc.cluster.local:5432/sa_platform"
 
-# ════════════════════════════════════════════════════════════════════
-# CRONJOBS
-# ════════════════════════════════════════════════════════════════════
+# ─── CRONJOBS ───────────────────────────────────────────────────────
 cronjobs:
-  # CronJob 1: inserta fecha GMT-6 + carné en la DB cada 2 minutos
   recorder:
     enabled: true
     schedule: "*/2 * * * *"
     image:
       repository: "202202854/sa-cronjob-recorder"
       tag: "1.0.0"
-    carnet: "202202854" # tu número de carné
+    carnet: "202202854"
     timezone: "America/Guatemala"
     resources:
       requests:
         cpu: "50m"
         memory: "64Mi"
 
-  # CronJob 2: consulta registros y publica resumen en RabbitMQ cada 10 minutos
   reporter:
     enabled: true
     schedule: "*/10 * * * *"
@@ -208,38 +202,29 @@ cronjobs:
         cpu: "50m"
         memory: "64Mi"
 
-# ════════════════════════════════════════════════════════════════════
-# INGRESS
-# ════════════════════════════════════════════════════════════════════
+# ─── INGRESS ────────────────────────────────────────────────────────
 ingress:
   enabled: true
   className: "nginx"
-  # host: dominio local para desarrollo (agrégalo a /etc/hosts → 127.0.0.1)
   host: "sa-platform.local"
   annotations:
     nginx.ingress.kubernetes.io/rewrite-target: "/$2"
-  # Todas las rutas apuntan al Gateway; él enruta internamente
   paths:
     - path: /api(/|$)(.*)
       pathType: Prefix
       backend:
-        service: gateway
-        port: 3000
-  tls: [] # vacío en dev; en prod agrega el secret del certificado
+        service: gateway-service
+        port: 8080
+  tls: []
 
-# ════════════════════════════════════════════════════════════════════
-# HPA — Horizontal Pod Autoscaler
-# Se aplica solo a los microservicios que reciben tráfico externo
-# ════════════════════════════════════════════════════════════════════
+# ─── HPA ────────────────────────────────────────────────────────────
 hpa:
   enabled: true
   minReplicas: 2
   maxReplicas: 5
   targetCPUUtilizationPercentage: 70
 
-# ════════════════════════════════════════════════════════════════════
-# RESOURCE QUOTA + LIMIT RANGE del namespace sa-p5
-# ════════════════════════════════════════════════════════════════════
+# ─── RESOURCE QUOTA & LIMIT RANGE ───────────────────────────────────
 resourceQuota:
   enabled: true
   hard:
@@ -258,26 +243,20 @@ limitRange:
     cpu: "100m"
     memory: "128Mi"
 
-# ════════════════════════════════════════════════════════════════════
-# DEPENDENCIA: RabbitMQ (chart de Bitnami)
-# Helm pasa estos valores directamente al chart de RabbitMQ.
-# La clave debe coincidir exactamente con el nombre en Chart.yaml.
-# ════════════════════════════════════════════════════════════════════
+# ─── DEPENDENCIA: RabbitMQ ──────────────────────────────────────────
 rabbitmq:
-  enabled: true
+  enabled: false
+  image:
+    tag: "3.13-management-alpine"
   auth:
-    # IMPORTANTE: estos valores son ficticios.
-    # Los reales van en values-prod.yaml o se inyectan como Secret externo.
     username: "sa_user"
-    password: "CHANGE_ME" # sobreescrito por Secret en producción
-    erlangCookie: "CHANGE_ME_COOKIE"
+    password: "rabbitmq_dev_pass_123"
+    erlangCookie: "secret_erlang_cookie_dev_123"
   persistence:
     enabled: true
     size: 1Gi
-  # Solo ClusterIP — no NodePort ni LoadBalancer (requisito E)
   service:
     type: ClusterIP
-  # Recursos mínimos para entorno local
   resources:
     requests:
       cpu: "200m"
@@ -286,15 +265,14 @@ rabbitmq:
       cpu: "500m"
       memory: "512Mi"
 
-# ════════════════════════════════════════════════════════════════════
-# DEPENDENCIA: PostgreSQL (chart de Bitnami)
-# Desplegado como StatefulSet con PVC automáticamente por Bitnami.
-# ════════════════════════════════════════════════════════════════════
+# ─── DEPENDENCIA: PostgreSQL ────────────────────────────────────────
 postgresql:
-  enabled: true
+  enabled: false
+  image:
+    tag: "16-alpine"
   auth:
     username: "sa_user"
-    password: "CHANGE_ME" # sobreescrito por Secret en producción
+    password: "postgres"
     database: "sa_platform"
   primary:
     persistence:
@@ -308,4 +286,10 @@ postgresql:
         cpu: "500m"
         memory: "512Mi"
   service:
-    type: ClusterIP # nunca NodePort (requisito E)
+    type: ClusterIP
+
+database:
+  username: "sa_user"
+  password: "postgres"
+  name: "sa_platform"
+  storageSize: "2Gi"

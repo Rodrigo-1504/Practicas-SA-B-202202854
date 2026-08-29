@@ -1,0 +1,205 @@
+Comandos específicos para demostrar cada criterio del 60% de Conocimiento:
+
+---
+
+## 2.1 Ciclo de vida con Helm — 12 pts
+```bash
+# Mostrar historial completo con upgrade y rollback evidenciados
+helm history sa-release -n sa-p5
+
+# Mostrar que la plataforma completa se instala con UN solo comando
+helm upgrade --install sa-release . -n sa-p5 \
+  -f values.yaml -f values-dev.yaml -f values.secret.yaml
+
+# Hacer un upgrade en vivo (cambiar algo menor en values-dev.yaml primero)
+helm upgrade sa-release . -n sa-p5 \
+  -f values.yaml -f values-dev.yaml -f values.secret.yaml
+
+# Rollback a revisión anterior
+helm rollback sa-release <revision_anterior> -n sa-p5
+
+# Confirmar que el rollback creó una nueva revisión
+helm history sa-release -n sa-p5
+```
+
+---
+
+## 2.2 Configuración, secretos y persistencia — 10 pts
+```bash
+# Mostrar ConfigMaps generados por el chart
+kubectl get configmaps -n sa-p5
+kubectl describe configmap gateway-config -n sa-p5
+
+# Mostrar Secrets (sin exponer valores)
+kubectl get secrets -n sa-p5
+
+# Mostrar PVC en estado Bound
+kubectl get pvc -n sa-p5
+
+# Verificar datos actuales en la DB
+kubectl exec -n sa-p5 postgresql-0 -- \
+  psql -U sa_user -d sa_platform -c "\dt"
+
+# Insertar dato de prueba
+kubectl exec -n sa-p5 postgresql-0 -- \
+  psql -U sa_user -d sa_platform -c \
+  "INSERT INTO cronjob_logs (carnet, executed_at) VALUES ('202202854', NOW());"
+
+# Borrar el pod
+kubectl delete pod postgresql-0 -n sa-p5
+
+# Esperar recreación automática
+kubectl get pod postgresql-0 -n sa-p5 -w
+
+# Verificar que los datos sobrevivieron al borrado
+kubectl exec -n sa-p5 postgresql-0 -- \
+  psql -U sa_user -d sa_platform -c \
+  "SELECT * FROM cronjob_logs ORDER BY created_at DESC LIMIT 5;"
+```
+
+---
+
+## 2.3 Comunicación asíncrona mediante broker — 12 pts
+```bash
+# Mostrar que RabbitMQ está corriendo
+kubectl get pods -n sa-p5 | grep rabbitmq
+
+# Ver colas activas
+kubectl exec -n sa-p5 sa-release-rabbitmq-0 -- \
+  rabbitmqctl list_queues name messages consumers
+
+# Bajar el consumidor (simular caída)
+kubectl scale deployment payments --replicas=0 -n sa-p5
+
+# Verificar que el consumidor está caído
+kubectl get pods -n sa-p5 | grep payments
+
+# Publicar mensajes (hacer una reserva)
+curl -X POST http://sa-platform.local/api/reservas \
+  -H "Content-Type: application/json" \
+  -d '{"habitacion_id":1,"fecha_inicio":"2026-09-01","fecha_fin":"2026-09-05"}'
+
+# Ver mensajes acumulados en la cola
+kubectl exec -n sa-p5 sa-release-rabbitmq-0 -- \
+  rabbitmqctl list_queues name messages consumers
+
+# Restaurar el consumidor
+kubectl scale deployment payments --replicas=2 -n sa-p5
+
+# Ver que los mensajes se procesaron en ráfaga
+kubectl logs -n sa-p5 -l app=payments --tail=20
+
+# Confirmar cola vacía tras procesamiento
+kubectl exec -n sa-p5 sa-release-rabbitmq-0 -- \
+  rabbitmqctl list_queues name messages consumers
+```
+
+---
+
+## 2.4 Exposición, aislamiento de red y seguridad — 10 pts
+```bash
+# Mostrar Ingress como único punto de entrada
+kubectl get ingress -n sa-p5
+
+# Confirmar que todos los servicios internos son ClusterIP
+kubectl get services -n sa-p5
+
+# Mostrar NetworkPolicies aplicadas
+kubectl get networkpolicies -n sa-p5
+
+# Demostrar bloqueo de tráfico lateral (evidencia clave)
+kubectl run test-blocked --rm -it --image=busybox -n sa-p5 -- \
+  wget -qO- --timeout=3 http://sa-release-postgresql:5432 || echo "BLOQUEADO ✓"
+
+# Mostrar ServiceAccounts dedicados (no usa default)
+kubectl get serviceaccounts -n sa-p5
+
+# Mostrar Roles y RoleBindings
+kubectl get roles,rolebindings -n sa-p5
+
+# Verificar securityContext restrictivo en un pod
+kubectl get pod -n sa-p5 -l app=gateway \
+  -o jsonpath='{.items[0].spec.containers[0].securityContext}' \
+  | python3 -m json.tool
+
+# Probar que el gateway responde (único punto de entrada funcional)
+curl http://sa-platform.local/api/health
+```
+
+---
+
+## 2.5 Escalado y resiliencia bajo carga — 10 pts
+```bash
+# Mostrar probes en un deployment
+kubectl describe deployment gateway -n sa-p5 | grep -A5 "Liveness\|Readiness\|Startup"
+
+# Mostrar HPA configurado
+kubectl get hpa -n sa-p5
+
+# Mostrar ResourceQuota (uso actual vs límite)
+kubectl describe resourcequota sa-p5-quota -n sa-p5
+
+# Mostrar LimitRange
+kubectl describe limitrange sa-p5-limitrange -n sa-p5
+
+# Mostrar PodDisruptionBudgets
+kubectl get pdb -n sa-p5
+
+# ── Prueba de escalado en vivo (3 terminales) ──
+
+# Terminal 1
+kubectl get hpa -n sa-p5 -w
+
+# Terminal 2
+kubectl get pods -n sa-p5 -w
+
+# Terminal 3
+./P5/scripts/load-test.sh
+
+# Tras la carga — verificar que bajó de réplicas
+kubectl get hpa -n sa-p5
+kubectl get pods -n sa-p5
+```
+
+---
+
+## 2.6 CronJobs encadenados y funcionales — 6 pts
+```bash
+# Mostrar los dos CronJobs
+kubectl get cronjobs -n sa-p5
+
+# Mostrar historial de jobs ejecutados
+kubectl get jobs -n sa-p5
+
+# Ver logs del recorder (fecha GMT-6 + carné en DB)
+kubectl logs -n sa-p5 -l app=cronjob-recorder --tail=20
+
+# Ver logs del reporter (resumen publicado en RabbitMQ)
+kubectl logs -n sa-p5 -l app=cronjob-reporter --tail=20
+
+# Verificar registros en la DB
+kubectl exec -n sa-p5 postgresql-0 -- \
+  psql -U sa_user -d sa_platform -c \
+  "SELECT * FROM cronjob_logs ORDER BY created_at DESC LIMIT 10;"
+
+# Verificar que el reporter publicó en la cola
+kubectl exec -n sa-p5 sa-release-rabbitmq-0 -- \
+  rabbitmqctl list_queues name messages consumers
+
+# Si no quieres esperar el schedule — forzar ejecución inmediata
+kubectl create job --from=cronjob/cronjob-recorder demo-recorder -n sa-p5
+kubectl logs -n sa-p5 -l job-name=demo-recorder -f
+
+kubectl create job --from=cronjob/cronjob-reporter demo-reporter -n sa-p5
+kubectl logs -n sa-p5 -l job-name=demo-reporter -f
+```
+
+
+
+kubectl exec -n sa-p5 postgresql-0 -- \
+  psql -U sa_user -d sa_platform -c "\dt"
+
+  # Tabla de los cronjobs
+kubectl exec -n sa-p5 postgresql-0 -- \
+  psql -U sa_user -d sa_platform -c \
+  "SELECT * FROM cronjob_logs ORDER BY created_at DESC LIMIT 10;"

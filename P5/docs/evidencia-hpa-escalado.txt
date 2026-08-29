@@ -1,0 +1,8 @@
+NAME                REFERENCE                  TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+auth-hpa            Deployment/auth            cpu: 1%/80%   2         2         2          176m
+authorization-hpa   Deployment/authorization   cpu: 2%/80%   2         2         2          176m
+gateway-hpa         Deployment/gateway         cpu: 1%/80%   2         2         2          176m
+payments-hpa        Deployment/payments        cpu: 2%/80%   2         2         2          176m
+reservations-hpa    Deployment/reservations    cpu: 1%/80%   2         2         2          176m
+reviews-hpa         Deployment/reviews         cpu: 1%/80%   2         2         2          176m
+users-hpa           Deployment/users           cpu: 1%/80%   2         2         2          176m

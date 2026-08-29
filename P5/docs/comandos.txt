@@ -1,0 +1,154 @@
+---
+
+## Helm — Ciclo de vida
+
+```bash
+# Estado actual del release
+helm status sa-release -n sa-p5
+
+# Historial de revisiones (upgrade + rollback evidenciados)
+helm history sa-release -n sa-p5
+
+# Hacer un upgrade (para demostrar el ciclo)
+helm upgrade sa-release . -n sa-p5 \
+  -f values.yaml -f values-dev.yaml -f values.secret.yaml
+
+# Rollback a una revisión anterior
+helm rollback sa-release <número_revision> -n sa-p5
+```
+
+---
+
+## Estado general del clúster
+
+```bash
+# Ver todos los pods
+kubectl get pods -n sa-p5
+
+# Ver todos los recursos de una vez
+kubectl get all -n sa-p5
+
+# Ver servicios (confirmar que todos son ClusterIP)
+kubectl get services -n sa-p5
+```
+
+---
+
+## Persistencia (Sesión 4)
+
+```bash
+# Verificar PVC en estado Bound
+kubectl get pvc -n sa-p5
+
+# Consultar registros en la DB
+kubectl exec -n sa-p5 postgresql-0 -- \
+  psql -U sa_user -d sa_platform -c "\dt"
+
+# Borrar el pod y ver que el StatefulSet lo recrea
+kubectl delete pod postgresql-0 -n sa-p5
+kubectl get pod postgresql-0 -n sa-p5 -w
+```
+
+---
+
+## RabbitMQ — Flujo asíncrono (Sesión 3)
+
+```bash
+# Ver colas activas y mensajes acumulados
+kubectl exec -n sa-p5 sa-release-rabbitmq-0 -- \
+  rabbitmqctl list_queues name messages consumers
+
+# Bajar el consumidor (simular caída)
+kubectl scale deployment payments --replicas=0 -n sa-p5
+
+# Restaurar el consumidor
+kubectl scale deployment payments --replicas=2 -n sa-p5
+
+# Ver logs del consumidor procesando mensajes
+kubectl logs -n sa-p5 -l app=payments --tail=20
+```
+
+---
+
+## Red y seguridad (Sesión 5)
+
+```bash
+# Ver Ingress activo
+kubectl get ingress -n sa-p5
+
+# Ver NetworkPolicies aplicadas
+kubectl get networkpolicies -n sa-p5
+
+# Probar bloqueo de tráfico lateral
+kubectl run test-blocked --rm -it --image=busybox -n sa-p5 -- \
+  wget -qO- --timeout=3 http://sa-release-postgresql:5432 || echo "BLOQUEADO ✓"
+
+# Ver ServiceAccounts dedicados
+kubectl get serviceaccounts -n sa-p5
+
+# Probar que el gateway responde
+curl http://sa-platform.local/api/health
+```
+
+---
+
+## Resiliencia (Sesión 6)
+
+```bash
+# Ver HPA con métricas de CPU actuales
+kubectl get hpa -n sa-p5
+
+# Ver ResourceQuota (consumo actual vs límite)
+kubectl describe resourcequota sa-p5-quota -n sa-p5
+
+# Ver LimitRange
+kubectl describe limitrange sa-p5-limitrange -n sa-p5
+
+# Ver PodDisruptionBudgets
+kubectl get pdb -n sa-p5
+
+# Ver probes configuradas en un deployment
+kubectl describe deployment gateway -n sa-p5 | grep -A5 "Liveness\|Readiness\|Startup"
+```
+
+---
+
+## CronJobs (Sesión 7)
+
+```bash
+# Ver CronJobs y último schedule
+kubectl get cronjobs -n sa-p5
+
+# Ver historial de jobs ejecutados
+kubectl get jobs -n sa-p5
+
+# Ver logs del recorder (inserciones en DB)
+kubectl logs -n sa-p5 -l app=cronjob-recorder --tail=20
+
+# Ver logs del reporter (publicación en RabbitMQ)
+kubectl logs -n sa-p5 -l app=cronjob-reporter --tail=20
+
+# Verificar registros en la DB
+kubectl exec -n sa-p5 postgresql-0 -- \
+  psql -U sa_user -d sa_platform -c \
+  "SELECT * FROM cronjob_logs ORDER BY created_at DESC LIMIT 10;"
+
+# Forzar ejecución inmediata (sin esperar el schedule)
+kubectl create job --from=cronjob/cronjob-recorder test-recorder-now -n sa-p5
+kubectl create job --from=cronjob/cronjob-reporter test-reporter-now -n sa-p5
+```
+
+---
+
+## Prueba de carga y HPA (Sesión 8)
+
+```bash
+# Terminal 1 — watching HPA
+kubectl get hpa -n sa-p5 -w
+
+# Terminal 2 — watching pods
+kubectl get pods -n sa-p5 -w
+
+# Terminal 3 — lanzar carga
+./P5/scripts/load-test.sh
+```

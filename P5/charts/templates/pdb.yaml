@@ -1,0 +1,17 @@
+{{- $root := . }}
+{{- $services := list "gateway" "auth" "authorization" "users" "reservations" "payments" "reviews" }}
+{{- range $services }}
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ . }}-pdb
+  namespace: {{ $root.Values.namespace }}
+  labels:
+    {{- include "sa-platform.labels" $root | nindent 4 }}
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: {{ . }}
+---
+{{- end }}

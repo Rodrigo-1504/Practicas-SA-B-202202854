@@ -1,0 +1,19 @@
+==================================================
+ Prueba de carga — sa-platform
+ Target: http://sa-platform.local/api/health
+ Fecha: sáb 29 ago 2026 02:16:29 CST
+==================================================
+
+>>> FASE 1: 10 usuarios concurrentes, 30 segundos
+
+>>> FASE 2: 50 usuarios concurrentes, 60 segundos
+
+>>> FASE 3: 100 usuarios concurrentes, 60 segundos
+
+>>> FASE 4: 200 usuarios concurrentes, 30 segundos
+
+==================================================
+ Prueba finalizada. Revisar HPA con:
+ kubectl get hpa -n sa-p5
+ kubectl get pods -n sa-p5
+==================================================

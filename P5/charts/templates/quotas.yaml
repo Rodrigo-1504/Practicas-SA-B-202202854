@@ -1,0 +1,41 @@
+{{- if .Values.resourceQuota.enabled }}
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: sa-p5-quota
+  namespace: {{ .Values.namespace }}
+  labels:
+    {{- include "sa-platform.labels" . | nindent 4 }}
+spec:
+  hard:
+    requests.cpu: {{ index .Values.resourceQuota.hard "requests.cpu" | default "4" | quote }}
+    requests.memory: {{ index .Values.resourceQuota.hard "requests.memory" | default "4Gi" | quote }}
+    limits.cpu: {{ index .Values.resourceQuota.hard "limits.cpu" | default "8" | quote }}
+    limits.memory: {{ index .Values.resourceQuota.hard "limits.memory" | default "8Gi" | quote }}
+    pods: {{ .Values.resourceQuota.hard.pods | default "30" | quote }}
+{{- end }}
+---
+{{- if .Values.limitRange.enabled }}
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: sa-p5-limitrange
+  namespace: {{ .Values.namespace }}
+  labels:
+    {{- include "sa-platform.labels" . | nindent 4 }}
+spec:
+  limits:
+    - type: Container
+      default:
+        cpu: {{ .Values.limitRange.default.cpu | quote }}
+        memory: {{ .Values.limitRange.default.memory | quote }}
+      defaultRequest:
+        cpu: {{ .Values.limitRange.defaultRequest.cpu | quote }}
+        memory: {{ .Values.limitRange.defaultRequest.memory | quote }}
+      max:
+        cpu: "1000m"
+        memory: "1Gi"
+      min:
+        cpu: "50m"
+        memory: "64Mi"
+{{- end }}

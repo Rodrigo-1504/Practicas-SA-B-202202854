@@ -1,0 +1,127 @@
+# ── POLICY 1: Default deny-all ───────────────────────────────────────
+# Bloquea TODO el tráfico entrante en el namespace por defecto.
+# Solo se permite lo que las policies siguientes explícitamente permiten.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-all
+  namespace: {{ .Values.namespace }}
+  labels:
+    {{- include "sa-platform.labels" . | nindent 4 }}
+spec:
+  podSelector: {}       # aplica a TODOS los pods del namespace
+  policyTypes:
+    - Ingress
+    - Egress
+
+---
+# ── POLICY 2: Permitir tráfico del Gateway hacia microservicios ───────
+# Solo el gateway puede llamar a los microservicios internos.
+# Ningún otro pod puede hacerlo directamente.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-gateway-to-services
+  namespace: {{ .Values.namespace }}
+  labels:
+    {{- include "sa-platform.labels" . | nindent 4 }}
+spec:
+  # A quiénes aplica esta policy (los microservicios internos)
+  podSelector:
+    matchExpressions:
+      - key: app
+        operator: In
+        values:
+          - auth
+          - authorization
+          - users
+          - reservations
+          - payments
+          - reviews
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: gateway    # solo el gateway puede entrar
+      ports:
+        - protocol: TCP
+          port: 4000    # auth
+        - protocol: TCP
+          port: 4001    # authorization / usuarios
+        - protocol: TCP
+          port: 5001    # reservations
+        - protocol: TCP
+          port: 5002    # payments
+        - protocol: TCP
+          port: 4002    # reviews
+
+---
+# ── POLICY 3: Permitir tráfico de microservicios a PostgreSQL y RabbitMQ ──
+# Solo los microservicios autorizados pueden alcanzar la DB y el broker.
+# El gateway NO puede acceder directamente a la DB.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-services-to-infra
+  namespace: {{ .Values.namespace }}
+  labels:
+    {{- include "sa-platform.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchExpressions:
+      - key: app.kubernetes.io/name
+        operator: In
+        values:
+          - postgresql
+          - rabbitmq
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions:
+              - key: app
+                operator: In
+                values:
+                  - auth
+                  - users
+                  - reservations
+                  - payments
+                  - reviews
+      ports:
+        - protocol: TCP
+          port: 5432    # PostgreSQL
+        - protocol: TCP
+          port: 5672    # RabbitMQ AMQP
+        - protocol: TCP
+          port: 15672   # RabbitMQ Management (solo para debugging)
+
+---
+# ── POLICY 4: Permitir egress DNS y hacia infraestructura ────────────
+# Sin esta policy, los pods no pueden resolver nombres DNS internos
+# (ej: sa-release-postgresql → IP) ni conectarse a la DB/broker.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-egress-dns-and-infra
+  namespace: {{ .Values.namespace }}
+  labels:
+    {{- include "sa-platform.labels" . | nindent 4 }}
+spec:
+  podSelector: {}
+  policyTypes:
+    - Egress
+  egress:
+    # DNS — necesario para resolver nombres de servicio internos
+    - ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    # Tráfico interno al namespace (DB, broker, otros servicios)
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: sa-p5

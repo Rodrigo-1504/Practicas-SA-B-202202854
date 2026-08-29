@@ -1,0 +1,99 @@
+# ── SERVICE ACCOUNTS ────────────────────────────────────────────────
+{{- $services := list "gateway" "auth" "authorization" "users" "reservations" "payments" "reviews" }}
+{{- range $services }}
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: sa-{{ . }}
+  namespace: {{ $.Values.namespace }}
+  labels:
+    {{- include "sa-platform.labels" $ | nindent 4 }}
+automountServiceAccountToken: false
+---
+{{- end }}
+
+# ── ROLE: permisos mínimos (solo leer su propio ConfigMap) ──────────
+# Ningún microservicio necesita más que esto para operar.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: sa-microservice-role
+  namespace: {{ .Values.namespace }}
+  labels:
+    {{- include "sa-platform.labels" . | nindent 4 }}
+rules:
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    verbs: ["get", "list"]
+  - apiGroups: [""]
+    resources: ["secrets"]
+    verbs: ["get"]
+
+---
+# ── ROLE BINDINGS: vincular cada SA al Role ──────────────────────────
+{{- $services := list "gateway" "auth" "authorization" "users" "reservations" "payments" "reviews" }}
+{{- range $services }}
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: sa-{{ . }}-binding
+  namespace: {{ $.Values.namespace }}
+  labels:
+    {{- include "sa-platform.labels" $ | nindent 4 }}
+subjects:
+  - kind: ServiceAccount
+    name: sa-{{ . }}
+    namespace: {{ $.Values.namespace }}
+roleRef:
+  kind: Role
+  apiGroup: rbac.authorization.k8s.io
+  name: sa-microservice-role
+---
+{{- end }}
+
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: sa-cronjob-recorder
+  namespace: {{ .Values.namespace }}
+  labels:
+    {{- include "sa-platform.labels" . | nindent 4 }}
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: sa-cronjob-reporter
+  namespace: {{ .Values.namespace }}
+  labels:
+    {{- include "sa-platform.labels" . | nindent 4 }}
+automountServiceAccountToken: false
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: sa-cronjob-recorder-binding
+  namespace: {{ .Values.namespace }}
+subjects:
+  - kind: ServiceAccount
+    name: sa-cronjob-recorder
+    namespace: {{ .Values.namespace }}
+roleRef:
+  kind: Role
+  apiGroup: rbac.authorization.k8s.io
+  name: sa-microservice-role
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: sa-cronjob-reporter-binding
+  namespace: {{ .Values.namespace }}
+subjects:
+  - kind: ServiceAccount
+    name: sa-cronjob-reporter
+    namespace: {{ .Values.namespace }}
+roleRef:
+  kind: Role
+  apiGroup: rbac.authorization.k8s.io
+  name: sa-microservice-role

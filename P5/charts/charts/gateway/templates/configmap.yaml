@@ -6,7 +6,6 @@ metadata:
   labels:
     {{- include "sa-platform.labels" . | nindent 4 }}
 data:
-  # range itera sobre el mapa extraEnv y genera una entrada por cada par clave/valor
   {{- range $key, $value := .Values.extraEnv }}
   {{ $key }}: {{ $value | quote }}
   {{- end }}

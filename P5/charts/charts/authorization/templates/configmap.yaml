@@ -3,8 +3,7 @@ kind: ConfigMap
 metadata:
   name: authorization-config
   namespace: {{ .Release.Namespace }}
-  labels:
-    {{- include "sa-platform.labels" . | nindent 4 }}
+  labels: {{- include "sa-platform.labels" . | nindent 4 }}
 data:
   {{- range $key, $value := .Values.extraEnv }}
   {{ $key }}: {{ $value | quote }}

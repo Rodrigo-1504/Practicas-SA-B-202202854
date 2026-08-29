@@ -1,7 +1,7 @@
 replicaCount: 1
 image:
-  repository: "202202854/sa-users"
-  tag: "latest"
+  repository: "202202854/sa-usuarios"
+  tag: "1.0.0"
 service:
   type: ClusterIP
   port: 4001
@@ -21,3 +21,4 @@ extraEnv:
   DB_PORT: "5432"
   DB_NAME: "sa_platform"
   DB_USER: "sa_user"
+  DATABASE_URL: "postgresql://sa_user:postgres@sa-release-postgresql:5432/sa_platform"
