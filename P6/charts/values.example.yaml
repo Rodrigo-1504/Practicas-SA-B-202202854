@@ -1,0 +1,18 @@
+# values.example.yaml — Plantilla de referencia con valores FICTICIOS
+# Copia este archivo a values.secret.yaml (que está en .gitignore)
+# y rellena los valores reales antes de desplegar.
+#
+# USO:
+#   helm install sa-release . -f values.yaml -f values.secret.yaml
+
+rabbitmq:
+  auth:
+    username: "tu_usuario_rabbit"
+    password: "tu_password_seguro_aqui"
+    erlangCookie: "una_cookie_larga_y_aleatoria"
+
+postgresql:
+  auth:
+    username: "tu_usuario_postgres"
+    password: "tu_password_seguro_aqui"
+    database: "sa_platform"

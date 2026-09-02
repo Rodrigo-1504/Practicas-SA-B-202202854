@@ -1,0 +1,91 @@
+# values-prod.yaml — Ajustado para despliegue ajustado en 2 nodos GKE
+global:
+  imagePullPolicy: Always
+  storageClass: "standard-rwo"
+
+gateway:
+  service:
+    port: 8080
+  replicaCount: 1
+  resources:
+    requests:
+      cpu: "10m"
+      memory: "64Mi"
+
+auth:
+  replicaCount: 1
+  resources:
+    requests:
+      cpu: "10m"
+      memory: "64Mi"
+
+authorization:
+  replicaCount: 1
+  resources:
+    requests:
+      cpu: "10m"
+      memory: "64Mi"
+
+users:
+  replicaCount: 1
+  resources:
+    requests:
+      cpu: "10m"
+      memory: "64Mi"
+
+reservations:
+  replicaCount: 1
+  resources:
+    requests:
+      cpu: "10m"
+      memory: "64Mi"
+
+payments:
+  replicaCount: 1
+  resources:
+    requests:
+      cpu: "10m"
+      memory: "64Mi"
+
+reviews:
+  replicaCount: 1
+  resources:
+    requests:
+      cpu: "10m"
+      memory: "64Mi"
+
+rabbitmq:
+  image:
+    repository: "rabbitmq"
+    tag: "3.11.23-management-alpine"
+  enabled: true
+  persistence:
+    enabled: true
+    storageClass: "standard-rwo"
+    size: 1Gi
+  resources:
+    requests:
+      cpu: "10m"
+      memory: "64Mi"
+
+postgresql:
+  image:
+    repository: "postgres"
+    tag: "15-alpine"
+  enabled: true
+  architecture: standalone
+  primary:
+    persistence:
+      enabled: true
+      storageClass: "standard-rwo"
+      size: 1Gi
+    resources:
+      requests:
+        cpu: "10m"
+        memory: "64Mi"
+
+ingress:
+  enabled: true
+  className: "nginx"
+  host: ""
+  annotations: {}

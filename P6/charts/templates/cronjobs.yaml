@@ -1,0 +1,144 @@
+# CronJob 1: inserta fecha GMT-6 + carné en PostgreSQL cada 2 minutos
+{{- if .Values.cronjobs.recorder.enabled }}
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: cronjob-recorder
+  namespace: {{ .Values.namespace }}
+  labels:
+    {{- include "sa-platform.labels" . | nindent 4 }}
+spec:
+  schedule: {{ .Values.cronjobs.recorder.schedule | quote }}
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      template:
+        metadata:
+          labels:
+            app: cronjob-recorder
+        spec:
+          serviceAccountName: sa-cronjob-recorder
+          restartPolicy: OnFailure
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1001
+          containers:
+            - name: recorder
+              image: {{ include "sa-platform.image" (dict "image" .Values.cronjobs.recorder.image "root" .) }}
+              imagePullPolicy: {{ .Values.global.imagePullPolicy | default "IfNotPresent" }}
+              securityContext:
+                {{- include "sa-platform.securityContext" . | nindent 16 }}
+              resources:
+                {{- include "sa-platform.resources" .Values.cronjobs.recorder.resources | nindent 16 }}
+              env:
+                - name: CARNET
+                  value: {{ .Values.cronjobs.recorder.carnet | quote }}
+                - name: DB_HOST
+                  value: "postgresql"
+                - name: DB_PORT
+                  value: "5432"
+                - name: DB_NAME
+                  valueFrom:
+                    secretKeyRef:
+                      name: "postgresql-secret"
+                      key: POSTGRES_DB
+                - name: DB_USER
+                  valueFrom:
+                    secretKeyRef:
+                      name: "postgresql-secret"
+                      key: POSTGRES_USER
+                - name: DB_PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: "postgresql-secret"
+                      key: POSTGRES_PASSWORD
+              volumeMounts:
+                - name: tmp
+                  mountPath: /tmp
+          volumes:
+            - name: tmp
+              emptyDir: {}
+{{- end }}
+
+---
+# CronJob 2: calcula resumen y publica en RabbitMQ cada 10 minutos
+{{- if .Values.cronjobs.reporter.enabled }}
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: cronjob-reporter
+  namespace: {{ .Values.namespace }}
+  labels:
+    {{- include "sa-platform.labels" . | nindent 4 }}
+spec:
+  schedule: {{ .Values.cronjobs.reporter.schedule | quote }}
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      template:
+        metadata:
+          labels:
+            app: cronjob-reporter
+        spec:
+          serviceAccountName: sa-cronjob-reporter
+          restartPolicy: OnFailure
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1001
+          containers:
+            - name: reporter
+              image: {{ include "sa-platform.image" (dict "image" .Values.cronjobs.reporter.image "root" .) }}
+              imagePullPolicy: {{ .Values.global.imagePullPolicy | default "IfNotPresent" }}
+              securityContext:
+                {{- include "sa-platform.securityContext" . | nindent 16 }}
+              resources:
+                {{- include "sa-platform.resources" .Values.cronjobs.reporter.resources | nindent 16 }}
+              env:
+                - name: DB_HOST
+                  value: "postgresql"
+                - name: DB_PORT
+                  value: "5432"
+                - name: DB_NAME
+                  valueFrom:
+                    secretKeyRef:
+                      name: "postgresql-secret"
+                      key: POSTGRES_DB
+                - name: DB_USER
+                  valueFrom:
+                    secretKeyRef:
+                      name: "postgresql-secret"
+                      key: POSTGRES_USER
+                - name: DB_PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: "postgresql-secret"
+                      key: POSTGRES_PASSWORD
+                - name: RABBITMQ_HOST
+                  value: "rabbitmq"
+                - name: RABBITMQ_PORT
+                  value: "5672"
+                - name: RABBITMQ_USER
+                  valueFrom:
+                    secretKeyRef:
+                      name: "rabbitmq-secret"
+                      key: RABBITMQ_DEFAULT_USER
+                - name: RABBITMQ_PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: "rabbitmq-secret"
+                      key: RABBITMQ_DEFAULT_PASS
+                - name: RABBITMQ_QUEUE
+                  value: {{ .Values.cronjobs.reporter.rabbitmqQueue | quote }}
+              volumeMounts:
+                - name: tmp
+                  mountPath: /tmp
+          volumes:
+            - name: tmp
+              emptyDir: {}
+{{- end }}

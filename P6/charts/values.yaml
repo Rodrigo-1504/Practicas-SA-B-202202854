@@ -1,0 +1,276 @@
+# values.yaml — Valores BASE del chart sa-platform
+
+nameOverride: ""
+namespace: sa-p6
+
+global:
+  imageRegistry: ""
+  imagePullPolicy: Always
+  logLevel: "info"
+
+# ─── API GATEWAY (Node.js) ──────────────────────────────────────────
+gateway:
+  enabled: true
+  replicaCount: 1
+  image:
+    repository: "rodrigo150604/sa-gateway"
+    tag: "1.0.0"
+  service:
+    port: 8080
+  resources:
+    requests:
+      cpu: "10m"
+      memory: "64Mi"
+    limits:
+      cpu: "300m"
+      memory: "256Mi"
+  extraEnv:
+    NODE_ENV: "development"
+    LOG_LEVEL: "info"
+    AUTH_SERVICE_URL: "http://auth-service:4000"
+    AUTHORIZATION_SERVICE_URL: "http://authorization-service:4001/api/authorize"
+    USUARIOS_SERVICE_URL: "http://users-service:4001"
+    RESERVAS_SERVICE_URL: "http://reservations-service:5001"
+    PAGOS_SERVICE_URL: "http://payments-service:5002"
+    RESENAS_SERVICE_URL: "http://reviews-service:4002"
+
+# ─── AUTH SERVICE (Node.js) ─────────────────────────────────────────
+auth:
+  enabled: true
+  replicaCount: 1
+  image:
+    repository: "rodrigo150604/sa-auth"
+    tag: "1.0.0"
+  service:
+    port: 4000
+  resources:
+    requests:
+      cpu: "10m"
+      memory: "64Mi"
+    limits:
+      cpu: "200m"
+      memory: "256Mi"
+  extraEnv:
+    NODE_ENV: "development"
+    LOG_LEVEL: "info"
+    JWT_EXPIRES_IN: "24h"
+
+# ─── AUTHORIZATION SERVICE (Node.js) ───────────────────────────────
+authorization:
+  enabled: true
+  replicaCount: 1
+  image:
+    repository: "rodrigo150604/sa-authorization"
+    tag: "1.0.0"
+  service:
+    port: 4001
+  resources:
+    requests:
+      cpu: "10m"
+      memory: "64Mi"
+    limits:
+      cpu: "200m"
+      memory: "256Mi"
+  extraEnv:
+    NODE_ENV: "development"
+    LOG_LEVEL: "info"
+
+# ─── USERS SERVICE (Node.js) ────────────────────────────────────────
+users:
+  enabled: true
+  replicaCount: 1
+  image:
+    repository: "rodrigo150604/sa-usuarios"
+    tag: "1.0.0"
+  service:
+    port: 4001
+  resources:
+    requests:
+      cpu: "10m"
+      memory: "64Mi"
+    limits:
+      cpu: "200m"
+      memory: "256Mi"
+  extraEnv:
+    NODE_ENV: "development"
+    LOG_LEVEL: "info"
+
+# ─── RESERVATIONS SERVICE (Python) ──────────────────────────────────
+reservations:
+  enabled: true
+  replicaCount: 1
+  image:
+    repository: "rodrigo150604/sa-reservas"
+    tag: "1.0.0"
+  service:
+    port: 5001
+  resources:
+    requests:
+      cpu: "10m"
+      memory: "64Mi"
+    limits:
+      cpu: "200m"
+      memory: "256Mi"
+  extraEnv:
+    LOG_LEVEL: "info"
+    RABBITMQ_HOST: "rabbitmq.sa-p6.svc.cluster.local"
+    RABBITMQ_PORT: "5672"
+    RABBITMQ_USER: "sa_user"
+    RABBITMQ_QUEUE_RESERVATIONS: "reservations-created"
+
+# ─── PAYMENTS SERVICE (Python) ──────────────────────────────────────
+payments:
+  enabled: true
+  replicaCount: 1
+  image:
+    repository: "rodrigo150604/sa-payments"
+    tag: "1.0.0"
+  service:
+    port: 5002
+  resources:
+    requests:
+      cpu: "10m"
+      memory: "64Mi"
+    limits:
+      cpu: "200m"
+      memory: "256Mi"
+  extraEnv:
+    LOG_LEVEL: "info"
+    RABBITMQ_HOST: "rabbitmq.sa-p6.svc.cluster.local"
+    RABBITMQ_PORT: "5672"
+    RABBITMQ_USER: "sa_user"
+    RABBITMQ_QUEUE_RESERVATIONS: "reservations-created"
+    RABBITMQ_QUEUE_PAYMENTS: "payments-processed"
+
+# ─── REVIEWS SERVICE (Node.js) ──────────────────────────────────────
+reviews:
+  enabled: true
+  replicaCount: 1
+  image:
+    repository: "rodrigo150604/sa-resenas"
+    tag: "1.0.0"
+  service:
+    port: 4002
+  resources:
+    requests:
+      cpu: "10m"
+      memory: "64Mi"
+    limits:
+      cpu: "200m"
+      memory: "256Mi"
+  extraEnv:
+    NODE_ENV: "development"
+    LOG_LEVEL: "info"
+
+# ─── CRONJOBS ───────────────────────────────────────────────────────
+cronjobs:
+  recorder:
+    enabled: true
+    schedule: "*/2 * * * *"
+    image:
+      repository: "rodrigo150604/sa-cronjob-recorder"
+      tag: "1.0.0"
+    carnet: "rodrigo150604"
+    timezone: "America/Guatemala"
+    resources:
+      requests:
+        cpu: "10m"
+        memory: "64Mi"
+
+  reporter:
+    enabled: true
+    schedule: "*/10 * * * *"
+    image:
+      repository: "rodrigo150604/sa-cronjob-reporter"
+      tag: "1.0.0"
+    rabbitmqQueue: "cronjob-reports"
+    resources:
+      requests:
+        cpu: "10m"
+        memory: "64Mi"
+
+# ─── INGRESS ────────────────────────────────────────────────────────
+ingress:
+  enabled: true
+  className: "nginx"
+  host: ""
+  annotations:
+    nginx.ingress.kubernetes.io/rewrite-target: "/$2"
+  paths:
+    - path: /api(/|$)(.*)
+      pathType: Prefix
+      backend:
+        service: gateway-service
+        port: 8080
+  tls: []
+
+# ─── HPA ────────────────────────────────────────────────────────────
+hpa:
+  enabled: true
+  minReplicas: 1
+  maxReplicas: 3
+  targetCPUUtilizationPercentage: 70
+
+# ─── RESOURCE QUOTA & LIMIT RANGE ───────────────────────────────────
+resourceQuota:
+  enabled: true
+  hard:
+    requests.cpu: "4"
+    requests.memory: "4Gi"
+    limits.cpu: "8"
+    limits.memory: "8Gi"
+    pods: "30"
+
+limitRange:
+  enabled: true
+  default:
+    cpu: "200m"
+    memory: "256Mi"
+  defaultRequest:
+    cpu: "100m"
+    memory: "128Mi"
+
+# ─── DEPENDENCIA: RabbitMQ ──────────────────────────────────────────
+rabbitmq:
+  enabled: true
+  image:
+    repository: rabbitmq
+    tag: "3.11-management-alpine"
+  auth:
+    username: "sa_user"
+  persistence:
+    enabled: true
+    storageClass: "standard-rwo"
+    size: 1Gi
+  service:
+    type: ClusterIP
+  resources:
+    requests:
+      cpu: "10m"
+      memory: "64Mi"
+
+# ─── DEPENDENCIA: PostgreSQL ────────────────────────────────────────
+postgresql:
+  enabled: true
+  image:
+    repository: postgres
+    tag: "15-alpine"
+  auth:
+    username: "sa_user"
+    database: "sa_platform"
+  primary:
+    persistence:
+      enabled: true
+      storageClass: "standard-rwo"
+      size: 1Gi
+    resources:
+      requests:
+        cpu: "10m"
+        memory: "64Mi"
+  service:
+    type: ClusterIP
+
+database:
+  username: "sa_user"
+  name: "sa_platform"
+  storageSize: "1Gi"

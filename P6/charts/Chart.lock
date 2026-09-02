@@ -1,0 +1,24 @@
+dependencies:
+- name: auth
+  repository: file://charts/auth
+  version: 1.0.0
+- name: authorization
+  repository: file://charts/authorization
+  version: 1.0.0
+- name: users
+  repository: file://charts/users
+  version: 1.0.0
+- name: reservations
+  repository: file://charts/reservations
+  version: 1.0.0
+- name: payments
+  repository: file://charts/payments
+  version: 1.0.0
+- name: reviews
+  repository: file://charts/reviews
+  version: 1.0.0
+- name: gateway
+  repository: file://charts/gateway
+  version: 1.0.0
+digest: sha256:24dcf126b4a6db75f867b9c669b8340c7888a1a3ded1ba96ec04a0cc4ed318d6
+generated: "2026-09-02T15:12:24.581268385-06:00"

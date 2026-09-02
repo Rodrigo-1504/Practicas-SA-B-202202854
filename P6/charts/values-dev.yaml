@@ -1,0 +1,64 @@
+# values-dev.yaml — Sobreescritura para ambiente de desarrollo local
+global:
+  imagePullPolicy: IfNotPresent
+  logLevel: "debug"
+
+gateway:
+  replicaCount: 1
+  image:
+    pullPolicy: Never
+    tag: "1.0.0"
+  resources:
+    limits:
+      cpu: "200m"
+      memory: "256Mi"
+
+auth:
+  replicaCount: 1
+  image:
+    pullPolicy: Never
+    tag: "1.0.0"
+
+authorization:
+  replicaCount: 1
+  image:
+    pullPolicy: Never
+    tag: "1.0.0"
+
+users:
+  replicaCount: 1
+  image:
+    pullPolicy: Never
+    tag: "1.0.0"
+
+reservations:
+  replicaCount: 1
+  image:
+    pullPolicy: Never
+    tag: "1.0.0"
+
+payments:
+  replicaCount: 1
+  image:
+    pullPolicy: Never
+    tag: "1.0.0"
+
+reviews:
+  replicaCount: 1
+  image:
+    pullPolicy: Never
+    tag: "1.0.0"
+
+hpa:
+  minReplicas: 2
+  maxReplicas: 2
+  targetCPUUtilizationPercentage: 80
+
+rabbitmq:
+  persistence:
+    enabled: false
+
+postgresql:
+  primary:
+    persistence:
+      size: 1Gi
