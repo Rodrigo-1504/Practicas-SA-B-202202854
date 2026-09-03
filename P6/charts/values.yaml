@@ -8,6 +8,10 @@ global:
   imageRegistry: "docker.io/rodrigo150604"
   imagePullPolicy: IfNotPresent
   logLevel: "info"
+  postgresql:
+    enabled: false
+  rabbitmq:
+    enabled: false
 
 # ─── API GATEWAY (Node.js) ──────────────────────────────────────────
 gateway:
