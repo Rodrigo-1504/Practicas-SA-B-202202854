@@ -19,8 +19,23 @@ maintainers:
 
 dependencies:
   # ==========================
-  # Microservicios Locales
+  # Infraestructura
   # ==========================
+
+  - name: rabbitmq
+    version: "14.x.x"
+    repository: https://charts.bitnami.com/bitnami
+    condition: rabbitmq.enabled
+
+  - name: postgresql
+    version: "15.x.x"
+    repository: https://charts.bitnami.com/bitnami
+    condition: postgresql.enabled
+
+  # ==========================
+  # Microservicios
+  # ==========================
+
   - name: auth
     version: "1.0.0"
     repository: "file://charts/auth"

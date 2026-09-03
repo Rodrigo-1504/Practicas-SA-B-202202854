@@ -1,4 +1,10 @@
 dependencies:
+- name: rabbitmq
+  repository: https://charts.bitnami.com/bitnami
+  version: 14.7.0
+- name: postgresql
+  repository: https://charts.bitnami.com/bitnami
+  version: 15.5.38
 - name: auth
   repository: file://charts/auth
   version: 1.0.0
@@ -20,5 +26,5 @@ dependencies:
 - name: gateway
   repository: file://charts/gateway
   version: 1.0.0
-digest: sha256:24dcf126b4a6db75f867b9c669b8340c7888a1a3ded1ba96ec04a0cc4ed318d6
-generated: "2026-09-02T15:12:24.581268385-06:00"
+digest: sha256:c06e4da4451ab5a61ad45fefbf7733496ad40b52042c115bd5a94bfb9731bf55
+generated: "2026-08-27T21:38:36.957489661-06:00"

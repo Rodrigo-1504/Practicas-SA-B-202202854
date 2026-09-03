@@ -2,7 +2,7 @@
 apiVersion: v1
 kind: ResourceQuota
 metadata:
-  name: sa-p5-quota
+  name: sa-p6-quota
   namespace: {{ .Values.namespace }}
   labels:
     {{- include "sa-platform.labels" . | nindent 4 }}
@@ -19,7 +19,7 @@ spec:
 apiVersion: v1
 kind: LimitRange
 metadata:
-  name: sa-p5-limitrange
+  name: sa-p6-limitrange
   namespace: {{ .Values.namespace }}
   labels:
     {{- include "sa-platform.labels" . | nindent 4 }}

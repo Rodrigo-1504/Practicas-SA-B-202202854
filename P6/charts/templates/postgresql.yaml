@@ -8,9 +8,9 @@ metadata:
     {{- include "sa-platform.labels" . | nindent 4 }}
 type: Opaque
 stringData:
-  POSTGRES_PASSWORD: {{ default "ProdPostgresAppPassword2026!" .Values.postgresql.auth.password | quote }}
-  POSTGRES_USER: {{ .Values.database.username | default "sa_user" | quote }}
-  POSTGRES_DB: {{ .Values.database.name | default "sa_platform" | quote }}
+  POSTGRES_PASSWORD: {{ .Values.database.password | quote }}
+  POSTGRES_USER: {{ .Values.database.username | quote }}
+  POSTGRES_DB: {{ .Values.database.name | quote }}
 ---
 apiVersion: v1
 kind: Service
@@ -46,6 +46,10 @@ spec:
       labels:
         app: postgresql
     spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        fsGroup: 999
       containers:
         - name: postgresql
           image: postgres:16-alpine
@@ -60,11 +64,11 @@ spec:
                 name: postgresql-secret
           resources:
             requests:
-              cpu: "10m"
-              memory: "64Mi"
-            limits:
-              cpu: "300m"
+              cpu: "200m"
               memory: "256Mi"
+            limits:
+              cpu: "500m"
+              memory: "512Mi"
           volumeMounts:
             - name: data
               mountPath: /var/lib/postgresql/data
@@ -75,4 +79,4 @@ spec:
         accessModes: ["ReadWriteOnce"]
         resources:
           requests:
-            storage: {{ .Values.database.storageSize | default "1Gi" }}
+            storage: {{ .Values.database.storageSize | default "2Gi" }}

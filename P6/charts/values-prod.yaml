@@ -1,91 +1,151 @@
-# values-prod.yaml — Ajustado para despliegue ajustado en 2 nodos GKE
+# values-prod.yaml — Sobreescritura de producción para sa-p6
+
 global:
   imagePullPolicy: Always
+  logLevel: "info"
   storageClass: "standard-rwo"
 
 gateway:
-  service:
-    port: 8080
+  enabled: true
   replicaCount: 1
+  image:
+    tag: "1.0.0"
   resources:
     requests:
       cpu: "10m"
       memory: "64Mi"
+    limits:
+      cpu: "150m"
+      memory: "256Mi"
 
 auth:
+  enabled: true
   replicaCount: 1
+  image:
+    tag: "1.0.0"
   resources:
     requests:
       cpu: "10m"
       memory: "64Mi"
+    limits:
+      cpu: "150m"
+      memory: "256Mi"
 
 authorization:
+  enabled: true
   replicaCount: 1
+  image:
+    tag: "1.0.0"
   resources:
     requests:
       cpu: "10m"
       memory: "64Mi"
+    limits:
+      cpu: "150m"
+      memory: "256Mi"
 
 users:
+  enabled: true
   replicaCount: 1
+  image:
+    tag: "1.0.0"
+  extraEnv:
+    DATABASE_URL: "postgres://sa_user:postgres@postgresql.sa-p6.svc.cluster.local:5432/sa_platform"
+    databaseUrl: "postgres://sa_user:postgres@postgresql.sa-p6.svc.cluster.local:5432/sa_platform"
   resources:
     requests:
       cpu: "10m"
       memory: "64Mi"
+    limits:
+      cpu: "150m"
+      memory: "256Mi"
 
 reservations:
+  enabled: true
   replicaCount: 1
+  image:
+    tag: "1.0.0"
+  extraEnv:
+    DATABASE_URL: "postgresql://sa_user:postgres@postgresql.sa-p6.svc.cluster.local:5432/sa_platform"
+    databaseUrl: "postgresql://sa_user:postgres@postgresql.sa-p6.svc.cluster.local:5432/sa_platform"
+    RABBITMQ_HOST: "rabbitmq.sa-p6.svc.cluster.local"
+    RABBITMQ_PORT: "5672"
   resources:
     requests:
       cpu: "10m"
       memory: "64Mi"
+    limits:
+      cpu: "150m"
+      memory: "256Mi"
 
 payments:
+  enabled: true
   replicaCount: 1
+  image:
+    tag: "1.0.0"
+  extraEnv:
+    DATABASE_URL: "postgresql://sa_user:postgres@postgresql.sa-p6.svc.cluster.local:5432/sa_platform"
+    databaseUrl: "postgresql://sa_user:postgres@postgresql.sa-p6.svc.cluster.local:5432/sa_platform"
+    RABBITMQ_HOST: "rabbitmq.sa-p6.svc.cluster.local"
+    RABBITMQ_PORT: "5672"
   resources:
     requests:
       cpu: "10m"
       memory: "64Mi"
+    limits:
+      cpu: "150m"
+      memory: "256Mi"
 
 reviews:
+  enabled: true
   replicaCount: 1
+  image:
+    tag: "1.0.0"
+  extraEnv:
+    DATABASE_URL: "postgres://sa_user:postgres@postgresql.sa-p6.svc.cluster.local:5432/sa_platform"
+    databaseUrl: "postgres://sa_user:postgres@postgresql.sa-p6.svc.cluster.local:5432/sa_platform"
   resources:
     requests:
       cpu: "10m"
       memory: "64Mi"
+    limits:
+      cpu: "150m"
+      memory: "256Mi"
 
 rabbitmq:
-  image:
-    repository: "rabbitmq"
-    tag: "3.11.23-management-alpine"
   enabled: true
-  persistence:
-    enabled: true
-    storageClass: "standard-rwo"
-    size: 1Gi
   resources:
     requests:
       cpu: "10m"
       memory: "64Mi"
+    limits:
+      cpu: "150m"
+      memory: "256Mi"
 
 postgresql:
-  image:
-    repository: "postgres"
-    tag: "15-alpine"
   enabled: true
-  architecture: standalone
   primary:
-    persistence:
-      enabled: true
-      storageClass: "standard-rwo"
-      size: 1Gi
     resources:
       requests:
         cpu: "10m"
         memory: "64Mi"
+      limits:
+        cpu: "150m"
+        memory: "256Mi"
+  resources:
+    requests:
+      cpu: "10m"
+      memory: "64Mi"
+    limits:
+      cpu: "150m"
+      memory: "256Mi"
+
+hpa:
+  minReplicas: 1
+  maxReplicas: 2
+  targetCPUUtilizationPercentage: 80
 
 ingress:
   enabled: true
-  className: "nginx"
-  host: ""
-  annotations: {}
+  host: "sa-p6.local"
+  tls: []

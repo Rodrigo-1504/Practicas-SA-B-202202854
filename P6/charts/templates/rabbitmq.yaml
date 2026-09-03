@@ -4,18 +4,20 @@ kind: Secret
 metadata:
   name: rabbitmq-secret
   namespace: {{ .Values.namespace }}
-  labels: {{- include "sa-platform.labels" . | nindent 4 }}
+  labels:
+    {{- include "sa-platform.labels" . | nindent 4 }}
 type: Opaque
 stringData:
-  RABBITMQ_DEFAULT_USER: {{ .Values.rabbitmq.auth.username | default "sa_user" | quote }}
-  RABBITMQ_DEFAULT_PASS: {{ default "ProdRabbitMQPassword2026!" .Values.rabbitmq.auth.password | quote }}
+  RABBITMQ_DEFAULT_USER: "sa_user"
+  RABBITMQ_DEFAULT_PASS: {{ .Values.rabbitmq.auth.password | quote }}
 ---
 apiVersion: v1
 kind: Service
 metadata:
   name: rabbitmq
   namespace: {{ .Values.namespace }}
-  labels: {{- include "sa-platform.labels" . | nindent 4 }}
+  labels:
+    {{- include "sa-platform.labels" . | nindent 4 }}
 spec:
   type: ClusterIP
   selector:
@@ -33,7 +35,8 @@ kind: StatefulSet
 metadata:
   name: rabbitmq
   namespace: {{ .Values.namespace }}
-  labels: {{- include "sa-platform.labels" . | nindent 4 }}
+  labels:
+    {{- include "sa-platform.labels" . | nindent 4 }}
 spec:
   serviceName: rabbitmq
   replicas: 1
@@ -57,11 +60,11 @@ spec:
                 name: rabbitmq-secret
           resources:
             requests:
-              cpu: "10m"
-              memory: "64Mi"
-            limits:
-              cpu: "300m"
+              cpu: "200m"
               memory: "256Mi"
+            limits:
+              cpu: "500m"
+              memory: "512Mi"
           volumeMounts:
             - name: data
               mountPath: /var/lib/rabbitmq
@@ -72,4 +75,4 @@ spec:
         accessModes: ["ReadWriteOnce"]
         resources:
           requests:
-            storage: {{ .Values.rabbitmq.persistence.size | default "1Gi" }}
+            storage: {{ .Values.rabbitmq.storageSize | default "1Gi" }}
