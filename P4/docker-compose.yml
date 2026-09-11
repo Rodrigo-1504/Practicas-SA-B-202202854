@@ -96,7 +96,7 @@ services:
       - ./backend-authorization/.env
     networks: [hotel-net]
     healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://localhost:4001/api/health || exit 1"]
+      test: ["CMD-SHELL", "wget -qO- http://localhost:3002/api/health || exit 1"]
       interval: 3s
       timeout: 3s
       retries: 15
@@ -179,7 +179,7 @@ services:
     environment:
       PORT: 8080
       AUTH_SERVICE_URL: http://auth-service:4000
-      AUTHORIZATION_SERVICE_URL: http://authorization-service:4001/api/authorize
+      AUTHORIZATION_SERVICE_URL: http://authorization-service:3002/api/authorize
       USUARIOS_SERVICE_URL: http://usuarios-service:4001
       RESERVAS_SERVICE_URL: http://reservas-service:5001
       RESENAS_SERVICE_URL: http://resenas-service:4002

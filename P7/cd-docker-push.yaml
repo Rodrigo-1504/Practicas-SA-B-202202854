@@ -1,0 +1,156 @@
+name: CD - Docker Build & Push
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'P4/**'
+      - 'P5/**'
+      - '.github/workflows/cd-docker-push.yaml'
+  # También trigger en tags versionados (v1.1.0, etc.)
+  create:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+'
+
+env:
+  REGISTRY: docker.io
+  REGISTRY_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+
+jobs:
+  # ════════════════════════════════════════════════════════════════════════
+  # JOB 1: Build & Push de imágenes (matriz de 9 servicios)
+  # ════════════════════════════════════════════════════════════════════════
+  build-push:
+    name: Build & Push - ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - name: api-gateway
+            path: P4/api-gateway
+            image_name: sa-gateway
+          - name: backend-auth
+            path: P4/backend-auth
+            image_name: sa-auth
+          - name: backend-authorization
+            path: P4/backend-authorization
+            image_name: sa-authorization
+          - name: usuarios-service
+            path: P4/usuarios-service
+            image_name: sa-users
+          - name: resenas-service
+            path: P4/resenas-service
+            image_name: sa-reviews
+          - name: reservas-service
+            path: P4/reservas-service
+            image_name: sa-reservations
+          - name: pagos-service
+            path: P4/pagos-service
+            image_name: sa-payments
+          - name: cronjob-recorder
+            path: P5/scripts/cronjob-recorder
+            image_name: sa-cronjob-recorder
+          - name: cronjob-reporter
+            path: P5/scripts/cronjob-reporter
+            image_name: sa-cronjob-reporter
+
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Login a Docker Hub
+        uses: docker/login-action@v2
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ env.REGISTRY_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Generar tags dinámicos
+        id: meta
+        run: |
+          IMAGE_NAME="${{ env.REGISTRY_USERNAME }}/${{ matrix.image_name }}"
+          
+          # Extraer short SHA
+          SHORT_SHA="${GITHUB_SHA:0:7}"
+          
+          # Determinar tags según trigger
+          if [[ "$GITHUB_EVENT_NAME" == "create" && "$GITHUB_REF" =~ ^refs/tags/v[0-9] ]]; then
+            # Es un tag versionado (v1.1.0)
+            TAG_VERSION="${GITHUB_REF#refs/tags/}"
+            TAGS="$IMAGE_NAME:$TAG_VERSION,$IMAGE_NAME:latest"
+            echo "Release detectado: $TAG_VERSION"
+          else
+            # Es un push a main
+            TAGS="$IMAGE_NAME:$SHORT_SHA,$IMAGE_NAME:latest"
+            echo "Push a main detectado: $SHORT_SHA"
+          fi
+          
+          echo "tags=$TAGS" >> $GITHUB_OUTPUT
+          echo "image=$IMAGE_NAME" >> $GITHUB_OUTPUT
+          echo "Tags generados: $TAGS"
+
+      - name: Setup Docker Buildx
+        uses: docker/setup-buildx-action@v2
+
+      - name: Build & Push imagen Docker
+        uses: docker/build-push-action@v4
+        with:
+          context: ${{ matrix.path }}
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          # Cachear layers en GitHub Actions cache
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          # Metadatos de build
+          labels: |
+            org.opencontainers.image.title=${{ matrix.image_name }}
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+
+      - name: Verificar imagen en registry
+        run: |
+          echo "Imagen publicada: ${{ steps.meta.outputs.image }}"
+          echo "Tags:"
+          echo "${{ steps.meta.outputs.tags }}" | tr ',' '\n' | sed 's/^/  - /'
+          
+          # Opcional: validar que la imagen existe en Docker Hub
+          # docker pull ${{ steps.meta.outputs.image }}:latest
+          # echo "Verificación de imagen completada"
+
+  # ════════════════════════════════════════════════════════════════════════
+  # JOB 2: Resumen del workflow
+  # ════════════════════════════════════════════════════════════════════════
+  summary:
+    name: Resumen
+    runs-on: ubuntu-latest
+    needs: build-push
+    if: always()
+    steps:
+      - name: Mostrar resumen
+        run: |
+          echo "════════════════════════════════════════════════════════════"
+          echo "WORKFLOW CD - DOCKER BUILD & PUSH COMPLETADO"
+          echo "════════════════════════════════════════════════════════════"
+          echo ""
+          echo "Imágenes publicadas en Docker Hub:"
+          echo "  - rodrigo150604/sa-gateway"
+          echo "  - rodrigo150604/sa-auth"
+          echo "  - rodrigo150604/sa-authorization"
+          echo "  - rodrigo150604/sa-users"
+          echo "  - rodrigo150604/sa-reviews"
+          echo "  - rodrigo150604/sa-reservations"
+          echo "  - rodrigo150604/sa-payments"
+          echo "  - rodrigo150604/sa-cronjob-recorder"
+          echo "  - rodrigo150604/sa-cronjob-reporter"
+          echo ""
+          echo "Tags usados:"
+          echo "  - main: <SHORT_SHA> + latest"
+          echo "  - v*.*.* : <VERSION> + latest"
+          echo ""
+          echo "Próximo paso: Deploy en K8s (workflow 'cd-deploy')"
+          echo "════════════════════════════════════════════════════════════"

@@ -24,5 +24,5 @@ RUN mkdir -p /tmp && chown appuser:appgroup /tmp
 
 USER appuser
 
-EXPOSE 4001
+EXPOSE 3002
 CMD ["node", "src/server.js"]

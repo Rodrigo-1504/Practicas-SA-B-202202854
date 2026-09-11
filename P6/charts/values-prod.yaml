@@ -1,4 +1,4 @@
-# values-prod.yaml — Sobreescritura de producción para sa-p6
+# values-prod-fixed.yaml — Sobreescritura de producción para GKE
 
 global:
   imagePullPolicy: Always
@@ -12,7 +12,7 @@ gateway:
     tag: "1.0.0"
   resources:
     requests:
-      cpu: "10m"
+      cpu: "50m"
       memory: "64Mi"
     limits:
       cpu: "150m"
@@ -25,7 +25,7 @@ auth:
     tag: "1.0.0"
   resources:
     requests:
-      cpu: "10m"
+      cpu: "50m"
       memory: "64Mi"
     limits:
       cpu: "150m"
@@ -38,7 +38,7 @@ authorization:
     tag: "1.0.0"
   resources:
     requests:
-      cpu: "10m"
+      cpu: "50m"
       memory: "64Mi"
     limits:
       cpu: "150m"
@@ -54,7 +54,7 @@ users:
     databaseUrl: "postgres://sa_user:postgres@postgresql.sa-p6.svc.cluster.local:5432/sa_platform"
   resources:
     requests:
-      cpu: "10m"
+      cpu: "50m"
       memory: "64Mi"
     limits:
       cpu: "150m"
@@ -72,7 +72,7 @@ reservations:
     RABBITMQ_PORT: "5672"
   resources:
     requests:
-      cpu: "10m"
+      cpu: "50m"
       memory: "64Mi"
     limits:
       cpu: "150m"
@@ -90,7 +90,7 @@ payments:
     RABBITMQ_PORT: "5672"
   resources:
     requests:
-      cpu: "10m"
+      cpu: "50m"
       memory: "64Mi"
     limits:
       cpu: "150m"
@@ -106,39 +106,17 @@ reviews:
     databaseUrl: "postgres://sa_user:postgres@postgresql.sa-p6.svc.cluster.local:5432/sa_platform"
   resources:
     requests:
-      cpu: "10m"
+      cpu: "50m"
       memory: "64Mi"
     limits:
       cpu: "150m"
       memory: "256Mi"
 
 rabbitmq:
-  enabled: true
-  resources:
-    requests:
-      cpu: "10m"
-      memory: "64Mi"
-    limits:
-      cpu: "150m"
-      memory: "256Mi"
+  enabled: false
 
 postgresql:
-  enabled: true
-  primary:
-    resources:
-      requests:
-        cpu: "10m"
-        memory: "64Mi"
-      limits:
-        cpu: "150m"
-        memory: "256Mi"
-  resources:
-    requests:
-      cpu: "10m"
-      memory: "64Mi"
-    limits:
-      cpu: "150m"
-      memory: "256Mi"
+  enabled: false
 
 hpa:
   minReplicas: 1
@@ -148,4 +126,3 @@ hpa:
 ingress:
   enabled: true
   host: "sa-p6.local"
-  tls: []

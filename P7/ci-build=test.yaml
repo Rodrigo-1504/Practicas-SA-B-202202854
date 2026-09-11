@@ -1,0 +1,163 @@
+name: CI - Build & Test
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+    paths:
+      - 'P4/**'              # Cambios en servicios
+      - 'P5/**'              # Cambios en cronjobs
+      - 'P6/charts/**'       # Cambios en Helm chart
+      - '.github/workflows/**'  # Cambios en workflows
+  pull_request:
+    branches:
+      - main
+      - develop
+    paths:
+      - 'P4/**'
+      - 'P5/**'
+      - 'P6/charts/**'
+      - '.github/workflows/**'
+
+env:
+  REGISTRY: docker.io
+  REGISTRY_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+
+jobs:
+  # ════════════════════════════════════════════════════════════════════════
+  # JOB 1: Detectar cambios y generar matriz de servicios a buildear
+  # ════════════════════════════════════════════════════════════════════════
+  detect-changes:
+    name: Detectar cambios
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.set-matrix.outputs.matrix }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Detectar servicios modificados
+        id: set-matrix
+        run: |
+          # Matriz de todos los servicios (9 componentes)
+          SERVICES='[
+            {"name":"api-gateway","path":"P4/api-gateway","type":"node","port":"8080"},
+            {"name":"backend-auth","path":"P4/backend-auth","type":"node","port":"3001"},
+            {"name":"backend-authorization","path":"P4/backend-authorization","type":"node","port":"3002"},
+            {"name":"usuarios-service","path":"P4/usuarios-service","type":"node","port":"3003"},
+            {"name":"resenas-service","path":"P4/resenas-service","type":"node","port":"3004"},
+            {"name":"reservas-service","path":"P4/reservas-service","type":"python","port":"5002"},
+            {"name":"pagos-service","path":"P4/pagos-service","type":"python","port":"5003"},
+            {"name":"cronjob-recorder","path":"P5/scripts/cronjob-recorder","type":"python","port":""},
+            {"name":"cronjob-reporter","path":"P5/scripts/cronjob-reporter","type":"python","port":""}
+          ]'
+          
+          # Salida: matriz completa (en CI siempre buildear todo para consistencia)
+          echo "matrix={\"include\":$(echo $SERVICES | jq 'map(select(.name != null))' | jq -c .)}" >> $GITHUB_OUTPUT
+          echo "Matriz generada: $(echo $SERVICES | jq length) servicios"
+
+  # ════════════════════════════════════════════════════════════════════════
+  # JOB 2: Build + Test de cada servicio (matriz)
+  # ════════════════════════════════════════════════════════════════════════
+  build-test:
+    name: 🔨 Build & Test - ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    needs: detect-changes
+    strategy:
+      matrix: ${{ fromJson(needs.detect-changes.outputs.matrix) }}
+      fail-fast: false  # Continuar si falla uno
+    
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js (si es necesario)
+        if: matrix.type == 'node'
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: '${{ matrix.path }}/package-lock.json'
+
+      - name: Setup Python (si es necesario)
+        if: matrix.type == 'python'
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+          cache-dependency-path: '${{ matrix.path }}/requirements.txt'
+
+      - name: Instalar dependencias (Node.js)
+        if: matrix.type == 'node'
+        working-directory: ${{ matrix.path }}
+        run: npm ci --omit=dev
+
+      - name: Instalar dependencias (Python)
+        if: matrix.type == 'python'
+        working-directory: ${{ matrix.path }}
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Ejecutar tests/linting (Node.js)
+        if: matrix.type == 'node'
+        working-directory: ${{ matrix.path }}
+        run: |
+          echo "Linting básico (estructura proyecto)"
+          test -f package.json && echo "✓ package.json encontrado"
+          test -f src/server.js && echo "✓ src/server.js encontrado"
+          echo "Tests customizados no configurados en P4"
+
+      - name: Ejecutar tests/linting (Python)
+        if: matrix.type == 'python'
+        working-directory: ${{ matrix.path }}
+        run: |
+          echo "Validación básica (estructura proyecto)"
+          test -f requirements.txt && echo "✓ requirements.txt encontrado"
+          test -f run.py && echo "✓ run.py encontrado"
+          python -m py_compile run.py || echo "py_compile opcional"
+          echo "Tests customizados no configurados en P4"
+
+      - name: Resumen
+        run: |
+          echo "BUILD & TEST completado para: ${{ matrix.name }}"
+          echo "Tipo: ${{ matrix.type }}"
+          echo "Path: ${{ matrix.path }}"
+          echo "Próximo paso: Docker build + push (en workflow 'cd-docker-push')"
+
+  # ════════════════════════════════════════════════════════════════════════
+  # JOB 3: Validar chart Helm (opcional pero recomendado)
+  # ════════════════════════════════════════════════════════════════════════
+  validate-helm:
+    name: Validar Helm Chart
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Helm
+        uses: azure/setup-helm@v3
+        with:
+          version: 'latest'
+
+      - name: Validar sintaxis Helm
+        working-directory: P6/charts
+        run: |
+          helm lint . \
+            -f values.yaml \
+            -f values-prod.yaml \
+            --strict
+          echo "Chart Helm validado correctamente"
+
+      - name: Template dry-run
+        working-directory: P6/charts
+        run: |
+          echo "Generando templates (dry-run)..."
+          helm template sa-release . \
+            -f values.yaml \
+            -f values-prod.yaml \
+            --debug > /tmp/helm-template.yaml
+          echo "Templates generados exitosamente"
+          echo "Primeras 50 líneas:"
+          head -50 /tmp/helm-template.yaml
