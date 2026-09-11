@@ -1,2 +1,7 @@
 *.pdf
-values.secret.yaml
+
+# Secretos
+tmp/
+*.secret.yaml
+*.secret.yml
+*.b64
