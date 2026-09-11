@@ -94,56 +94,56 @@ jobs:
               echo "values.secret.yaml está vacío"
               # Crear archivo con valores mínimos
               cat > /tmp/values.secret.yaml <<-EOF
-				global:
-				  jwtSecret: "default-jwt-secret"
-				gateway:
-				  jwtSecret: "default-jwt-secret"
-				auth:
-				  jwtSecret: "default-jwt-secret"
-				  dbPassword: "default-password"
-				authorization:
-				  jwtSecret: "default-jwt-secret"
-				users:
-				  jwtSecret: "default-jwt-secret"
-				  dbPassword: "default-password"
-				reviews:
-				  jwtSecret: "default-jwt-secret"
-				  dbPassword: "default-password"
-				reservations:
-				  dbPassword: "default-password"
-				  rabbitmqPassword: "default-rmq"
-				payments:
-				  dbPassword: "default-password"
-				  rabbitmqPassword: "default-rmq"
-				EOF
-              echo " Usando valores por defecto"
+              global:
+                jwtSecret: "default-jwt-secret"
+              gateway:
+                jwtSecret: "default-jwt-secret"
+              auth:
+                jwtSecret: "default-jwt-secret"
+                dbPassword: "default-password"
+              authorization:
+                jwtSecret: "default-jwt-secret"
+              users:
+                jwtSecret: "default-jwt-secret"
+                dbPassword: "default-password"
+              reviews:
+                jwtSecret: "default-jwt-secret"
+                dbPassword: "default-password"
+              reservations:
+                dbPassword: "default-password"
+                rabbitmqPassword: "default-rmq"
+              payments:
+                dbPassword: "default-password"
+                rabbitmqPassword: "default-rmq"
+              EOF
+              echo "Usando valores por defecto"
             fi
           else
             echo "GitHub Secret HELM_VALUES_SECRET no configurado"
-            echo "    Creando archivo con valores por defecto..."
+            echo "Creando archivo con valores por defecto..."
             cat > /tmp/values.secret.yaml <<-EOF
-				global:
-				  jwtSecret: "default-jwt-secret"
-				gateway:
-				  jwtSecret: "default-jwt-secret"
-				auth:
-				  jwtSecret: "default-jwt-secret"
-				  dbPassword: "default-password"
-				authorization:
-				  jwtSecret: "default-jwt-secret"
-				users:
-				  jwtSecret: "default-jwt-secret"
-				  dbPassword: "default-password"
-				reviews:
-				  jwtSecret: "default-jwt-secret"
-				  dbPassword: "default-password"
-				reservations:
-				  dbPassword: "default-password"
-				  rabbitmqPassword: "default-rmq"
-				payments:
-				  dbPassword: "default-password"
-				  rabbitmqPassword: "default-rmq"
-				EOF
+            global:
+              jwtSecret: "default-jwt-secret"
+            gateway:
+              jwtSecret: "default-jwt-secret"
+            auth:
+              jwtSecret: "default-jwt-secret"
+              dbPassword: "default-password"
+            authorization:
+              jwtSecret: "default-jwt-secret"
+            users:
+              jwtSecret: "default-jwt-secret"
+              dbPassword: "default-password"
+            reviews:
+              jwtSecret: "default-jwt-secret"
+              dbPassword: "default-password"
+            reservations:
+              dbPassword: "default-password"
+              rabbitmqPassword: "default-rmq"
+            payments:
+              dbPassword: "default-password"
+              rabbitmqPassword: "default-rmq"
+            EOF
           fi
 
       - name: Verificar chart Helm
@@ -228,7 +228,7 @@ jobs:
           if curl -sf http://localhost:8080/ > /dev/null 2>&1; then
             echo "API Gateway respondiendo en puerto 8080"
           else
-            echo " API Gateway no respondiendo (puede ser por entrypoint)"
+            echo "API Gateway no respondiendo (puede ser por entrypoint)"
             curl -v http://localhost:8080/ 2>&1 | head -20
           fi
           
@@ -248,8 +248,8 @@ jobs:
           echo "════════════════════════════════════════════════════════════"
           echo ""
           echo "Release: ${{ env.HELM_RELEASE }}"
-          echo " Namespace: ${{ env.K8S_NAMESPACE }}"
-          echo " Chart: ${{ env.HELM_CHART }}"
+          echo "Namespace: ${{ env.K8S_NAMESPACE }}"
+          echo "Chart: ${{ env.HELM_CHART }}"
           echo ""
           echo "Estado actual:"
           kubectl get all -n "${{ env.K8S_NAMESPACE }}"
@@ -282,40 +282,40 @@ jobs:
           
           # Guardar resumen en archivo
           cat > evidence/workflow-summary.txt <<-EOF
-			════════════════════════════════════════════════════════════
-			WORKFLOW CI/CD - RESUMEN EJECUTIVO
-			════════════════════════════════════════════════════════════
-			
-			Workflow: CD - Deploy (kind + Helm)
-			Commit: ${{ github.sha }}
-			Rama: ${{ github.ref_name }}
-			Trigger: ${{ github.event_name }}
-			
-			Servicios desplegados (9):
-			  1. api-gateway (Node.js, puerto 8080)
-			  2. backend-auth (Node.js, puerto 3001)
-			  3. backend-authorization (Node.js, puerto 3002)
-			  4. usuarios-service (Node.js, puerto 3003)
-			  5. resenas-service (Node.js, puerto 3004)
-			  6. reservas-service (Python, puerto 5002)
-			  7. pagos-service (Python, puerto 5003)
-			  8. cronjob-recorder (Python, CronJob)
-			  9. cronjob-reporter (Python, CronJob)
-			
-			Release Helm: sa-release
-			Namespace: sa-p6
-			
-			Verificaciones:
-			  CI: Build & Test completado
-			  CD: Docker build & push completado
-			  Clúster kind creado
-			  Chart Helm desplegado
-			  Health check: Todos los pods Ready
-			  Servicios accesibles
-			
-			Estado: EXITOSO
-			════════════════════════════════════════════════════════════
-			EOF
+          ════════════════════════════════════════════════════════════
+          WORKFLOW CI/CD - RESUMEN EJECUTIVO
+          ════════════════════════════════════════════════════════════
+          
+          Workflow: CD - Deploy (kind + Helm)
+          Commit: ${{ github.sha }}
+          Rama: ${{ github.ref_name }}
+          Trigger: ${{ github.event_name }}
+          
+          Servicios desplegados (9):
+            1. api-gateway (Node.js, puerto 8080)
+            2. backend-auth (Node.js, puerto 3001)
+            3. backend-authorization (Node.js, puerto 3002)
+            4. usuarios-service (Node.js, puerto 3003)
+            5. resenas-service (Node.js, puerto 3004)
+            6. reservas-service (Python, puerto 5002)
+            7. pagos-service (Python, puerto 5003)
+            8. cronjob-recorder (Python, CronJob)
+            9. cronjob-reporter (Python, CronJob)
+          
+          Release Helm: sa-release
+          Namespace: sa-p6
+          
+          Verificaciones:
+            CI: Build & Test completado
+            CD: Docker build & push completado
+            Clúster kind creado
+            Chart Helm desplegado
+            Health check: Todos los pods Ready
+            Servicios accesibles
+          
+          Estado: EXITOSO
+          ════════════════════════════════════════════════════════════
+          EOF
           
           echo "Evidencia generada en: evidence/workflow-summary.txt"
 
