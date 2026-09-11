@@ -99,6 +99,8 @@ jobs:
 
       - name: Build & Push imagen Docker
         uses: docker/build-push-action@v5
+        env:
+            ACTIONS_ALLOW_USE_UNSECURE_NODE_VERSION: "true"
         with:
           context: ${{ matrix.path }}
           push: true
@@ -111,9 +113,6 @@ jobs:
             org.opencontainers.image.title=${{ matrix.image_name }}
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
             org.opencontainers.image.revision=${{ github.sha }}
-          # Configurar Node version (deprecation warning)
-          env:
-            ACTIONS_ALLOW_USE_UNSECURE_NODE_VERSION: "true"
 
       - name: Verificar imagen en registry
         run: |

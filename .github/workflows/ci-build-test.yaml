@@ -184,9 +184,36 @@ jobs:
         working-directory: P6/charts
         run: |
           echo "Generando templates (dry-run)..."
+          
+          # Crear archivo temporal con valores secretos mínimos
+          cat > /tmp/values.secret.tmp << 'EOF'
+          global:
+            jwtSecret: "test-secret"
+          gateway:
+            jwtSecret: "test-secret"
+          auth:
+            jwtSecret: "test-secret"
+            dbPassword: "test-pass"
+          authorization:
+            jwtSecret: "test-secret"
+          users:
+            jwtSecret: "test-secret"
+            dbPassword: "test-pass"
+          reviews:
+            jwtSecret: "test-secret"
+            dbPassword: "test-pass"
+          reservations:
+            dbPassword: "test-pass"
+            rabbitmqPassword: "test-rmq"
+          payments:
+            dbPassword: "test-pass"
+            rabbitmqPassword: "test-rmq"
+          EOF
+          
           helm template sa-release . \
             -f values.yaml \
             -f values-prod.yaml \
+            -f /tmp/values.secret.tmp \
             --debug > /tmp/helm-template.yaml
           echo "Templates generados exitosamente"
           echo "Primeras 50 líneas:"
