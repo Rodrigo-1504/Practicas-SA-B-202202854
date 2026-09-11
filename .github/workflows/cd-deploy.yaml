@@ -38,22 +38,26 @@ jobs:
       # ─────────────────────────────────────────────────────────────────
       # PASO 1: Crear clúster kind
       # ─────────────────────────────────────────────────────────────────
+      - name: Crear archivo de configuración para kind
+        run: |
+          cat <<EOF > kind-config.yaml
+          kind: Cluster
+          apiVersion: kind.x-k8s.io/v1alpha4
+          nodes:
+            - role: control-plane
+            - role: worker
+            - role: worker
+          containerdConfigPatches:
+            - |-
+              [plugins."io.containerd.grpc.v1.cri"]
+                systemd_cgroup = true
+          EOF
+
       - name: Crear clúster kind
         uses: helm/kind-action@v1.8.0
         with:
           cluster_name: sa-cluster-kind
-          config: |
-            kind: Cluster
-            apiVersion: kind.x-k8s.io/v1alpha4
-            nodes:
-              - role: control-plane
-              - role: worker
-              - role: worker
-            # Configurar port-forward para acceso local
-            containerdConfigPatches:
-              - |-
-                [plugins."io.containerd.grpc.v1.cri"]
-                  systemd_cgroup = true
+          config: kind-config.yaml
           node_image: kindest/node:v1.30.0  # Especificar versión K8s
 
       - name: Verificar cluster kind
