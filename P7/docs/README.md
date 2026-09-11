@@ -98,6 +98,8 @@ matrix:
 
 **Salida**: Build exitoso (no pushea imágenes ni deploya)
 
+**Prueba**: ![ci](img/CI.png)
+
 ---
 
 ### Flujo 2: CD - Docker Build & Push
@@ -140,6 +142,7 @@ Tags generados:
 
 **Salida**: 9 imágenes en Docker Hub con tags dinámicos
 
+**Prueba**: ![cd-docker](img/CD-Docker%20push.png)
 ---
 
 ### Flujo 3: CD - Deploy (kind + Helm)
