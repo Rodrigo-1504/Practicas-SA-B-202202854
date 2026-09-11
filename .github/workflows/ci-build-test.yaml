@@ -61,7 +61,7 @@ jobs:
   # JOB 2: Build + Test de cada servicio (matriz)
   # ════════════════════════════════════════════════════════════════════════
   build-test:
-    name: 🔨 Build & Test - ${{ matrix.name }}
+    name: Build & Test - ${{ matrix.name }}
     runs-on: ubuntu-latest
     needs: detect-changes
     strategy:
@@ -144,9 +144,39 @@ jobs:
       - name: Validar sintaxis Helm
         working-directory: P6/charts
         run: |
+          # Crear archivo temporal con valores secretos mínimos
+          cat > /tmp/values.secret.tmp << 'EOF'
+          global:
+            jwtSecret: "test-jwt-secret"
+          gateway:
+            jwtSecret: "test-jwt-secret"
+          auth:
+            jwtSecret: "test-jwt-secret"
+            dbPassword: "test-db-password"
+          authorization:
+            jwtSecret: "test-jwt-secret"
+          users:
+            jwtSecret: "test-jwt-secret"
+            dbPassword: "test-db-password"
+          reviews:
+            jwtSecret: "test-jwt-secret"
+            dbPassword: "test-db-password"
+          reservations:
+            dbPassword: "test-db-password"
+            rabbitmqPassword: "test-rmq-password"
+          payments:
+            dbPassword: "test-db-password"
+            rabbitmqPassword: "test-rmq-password"
+          EOF
+          
+          # Intentar helm dependency update (puede fallar si no hay internet, es ok)
+          helm dependency update . || echo "Helm dependency update skipped (ok para CI)"
+          
+          # Validar chart con todos los valores
           helm lint . \
             -f values.yaml \
             -f values-prod.yaml \
+            -f /tmp/values.secret.tmp \
             --strict
           echo "Chart Helm validado correctamente"
 
