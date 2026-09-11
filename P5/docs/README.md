@@ -426,3 +426,5 @@ Los problemas que introduce son: consistencia eventual (el cliente no sabe inmed
 ### ¿Qué hace `helm rollback` internamente?
 
 Helm guarda el estado completo de cada release (todos los manifiestos renderizados con sus values) en Secrets dentro del namespace, uno por revisión. Cuando ejecutas `helm rollback sa-release 25`, Helm recupera el snapshot de la revisión 25, lo aplica contra el clúster como si fuera un nuevo upgrade (crea una revisión nueva, no restaura la anterior), y Kubernetes ejecuta el RollingUpdate hacia el estado anterior. Por eso `helm history` muestra la revisión de rollback como una entrada nueva con descripción `Rollback to 25` — el historial nunca se borra, solo se añaden entradas.
+
+## Cambio para probar deploy de P7
