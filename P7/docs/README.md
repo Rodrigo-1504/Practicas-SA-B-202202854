@@ -28,37 +28,7 @@ Se implementó un **pipeline de CI/CD completo con GitHub Actions** que automati
 
 ## Arquitectura del Pipeline
 
-```mermaid
-graph LR
-    A["Push/PR<br/>a repositorio"] --> B["CI: Build & Test<br/>(ci-build-test.yaml)"]
-    
-    B --> C{"¿Rama main<br/>o tag v*?"}
-    
-    C -->|main/tag| D["CD: Docker Build & Push<br/>(cd-docker-push.yaml)"]
-    C -->|PR/feature| E["NO PUSHEAR<br/>Solo build local"]
-    
-    D --> F["9 imágenes generadas:<br/>- 5 Node.js<br/>- 4 Python"]
-    
-    F --> G["Tags dinámicos:<br/>rodrigo150604/sa-*:<br/>  - SHORT_SHA<br/>  - latest<br/>  - v*.*.* (si tag)"]
-    
-    G --> H["CD: Deploy (kind + Helm)<br/>(cd-deploy.yaml)"]
-    
-    H --> I["Crear kind cluster<br/>3 nodos"]
-    
-    I --> J["Helm upgrade --install<br/>sa-release / sa-p6"]
-    
-    J --> K["Health check<br/>Esperar Ready"]
-    
-    K --> L["DEPLOY EXITOSO<br/>9 pods + servicios<br/>en namespace sa-p6"]
-    
-    style A fill:#e1f5ff
-    style B fill:#fff3e0
-    style D fill:#fff3e0
-    style H fill:#f3e5f5
-    style L fill:#e8f5e9
-    style E fill:#ffebee
-
-```
+![Pipeline](img/Pipeline.png)
 
 ---
 
@@ -143,6 +113,7 @@ Tags generados:
 **Salida**: 9 imágenes en Docker Hub con tags dinámicos
 
 **Prueba**: ![cd-docker](img/CD-Docker%20push.png)
+
 ---
 
 ### Flujo 3: CD - Deploy (kind + Helm)
@@ -172,10 +143,6 @@ helm upgrade --install sa-release P6/charts \
   -n sa-p6 --create-namespace \
   -f P6/charts/values.yaml \
   -f P6/charts/values-prod.yaml \
-  --set postgresql.enabled=false \
-  --set rabbitmq.enabled=false \
-  --set cronjobs.recorder.resources.requests.cpu=50m \
-  --set cronjobs.reporter.resources.requests.cpu=50m \
   -f values.secret.yaml  # (desde GitHub Secret)
 
 ```
@@ -183,6 +150,8 @@ helm upgrade --install sa-release P6/charts \
 **Duración estimada**: 5-8 min
 
 **Salida**: 9 pods en Ready + servicios accesibles
+
+**Prueba**: ![CD deploy](img/CD-deploy.png)
 
 ---
 
@@ -267,35 +236,33 @@ Crear los siguientes secrets:
 * Genera en [https://hub.docker.com/settings/security](https://hub.docker.com/settings/security) → "New Access Token"
 * Permisos: Read & Write
 * Copiar token (solo se muestra una vez)
-
-
 * **Tipo**: Secret
 
 #### Secret 3: `HELM_VALUES_SECRET`
 
 * **Valor**: Contenido de `values.secret.yaml` en **base64**
+
 ```bash
 # Generar contenido
-cat P6/charts/values.secret.yaml | base64 -w0 > /tmp/secret.b64
-cat /tmp/secret.b64
+cat P7/tmp/values.secret.yaml | base64 -w0 > P7/tmp/secret.b64
+cat P7/tmp/secret.b64
 
 ```
-
 
 * **Tipo**: Secret
 * **Estructura del YAML** (ver `P7/values.secret.yaml.example`):
+
 ```yaml
 database:
   username: sa_user
-  password: "TuContraseñaSegura123!"
+  password: "ProdPostgresAppPassword2026!"
   name: sa_platform
 rabbitmq:
   auth:
-    password: "OtraContraseña456!"
+    username: sa_user
+    password: "ProdRabbitMQPassword2026!"
 
 ```
-
-
 
 ### Paso 3: Actualizar `.gitignore`
 
@@ -349,51 +316,6 @@ gh secret set HELM_VALUES_SECRET --body "$(cat P6/charts/values.secret.yaml | ba
 
 ---
 
-## Evidencia de Ejecución
-
-### Capturas a tomar en GitHub Actions
-
-**Cuando dispares un push a `main**`, deberías ver:
-
-1. **Workflow CI - Build & Test**
-* Job: `detect-changes` → Matriz de 9 servicios generada
-* Job: `build-test` (9 subsets en paralelo)
-* Cada uno: Setup → Install Deps → Test
-
-
-* Job: `validate-helm` → Chart validado
-* **Captura**: Screenshot de "All jobs completed" en verde
-
-
-2. **Workflow CD - Docker Build & Push**
-* Job: `build-push` (9 subsets en paralelo)
-* Cada uno: Login → Generate Tags → Build & Push
-
-
-* **Captura 1**: Screenshot mostrando "9 images pushed successfully"
-* **Captura 2**: Screenshot de los tags en Docker Hub (ej: `rodrigo150604/sa-gateway:latest`, `rodrigo150604/sa-gateway:a78f9c1`)
-
-
-3. **Workflow CD - Deploy (kind + Helm)**
-* Job: `deploy`
-* Create kind cluster
-* Helm upgrade --install
-* Health check: "All pods Ready"
-
-
-* Job: `generate-evidence` → Artefacto descargable
-* **Captura 1**: Screenshot de "kind cluster created" (3 nodes)
-* **Captura 2**: Screenshot de `kubectl get pods -n sa-p6` (todos en Ready)
-* **Captura 3**: Screenshot de workflow completado (verde)
-
-
-
-### Descargar artefactos:
-
-En cada workflow completado → "Artifacts" → `workflow-evidence` → descargar
-
----
-
 ## Conceptos Teóricos
 
 ### 1. ¿Qué diferencia hay entre CI, CD y Despliegue Continuo?
@@ -417,8 +339,6 @@ Ventaja: Evitar "infierno de integración" (sorpresas al fusionar ramas)
 * Dos variantes:
 * **Continuous Delivery**: Deploy automático a staging, manual a producción
 * **Continuous Deployment**: Deploy 100% automático a producción
-
-
 * **En esta práctica**: Workflows `cd-docker-push.yaml` + `cd-deploy.yaml`
 
 Ventaja: Reducir tiempo entre desarrollo e implementación (minutos vs semanas)
@@ -496,20 +416,15 @@ docker push rodrigo150604/sa-gateway:1.0.0
 * Commit B → build → 1.0.0 (SOBRESCRIBE la imagen anterior)
 * ¿Cuál código tiene la imagen actualmente? No se sabe.
 
-
 2. **Rollback imposible**
 * Si algo falla, no hay versión anterior funcional en el registry
-
 
 3. **Testing limitado**
 * No puedes validar versiones intermedias
 
-
 4. **Conflicto en equipos**
 * 2 desarrolladores pushean código → ambos generan 1.0.0
 * Solo una sobrevive (la última, nondeterminista)
-
-
 
 ---
 
