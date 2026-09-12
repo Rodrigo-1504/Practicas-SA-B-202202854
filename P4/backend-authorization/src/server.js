@@ -1,7 +1,7 @@
 require('dotenv').config();
 const app = require('./app');
 
-const PORT = process.env.PORT || 3002;
+const PORT = process.env.PORT || 4001;
 
 app.listen(PORT, () => {
   console.log(`[backend-authorization] escuchando en puerto ${PORT}`);

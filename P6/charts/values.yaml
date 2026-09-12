@@ -68,7 +68,7 @@ authorization:
     repository: "rodrigo150604/sa-authorization"
     tag: "1.0.0"
   service:
-    port: 3002
+    port: 4001
   resources:
     requests:
       cpu: "50m"
@@ -274,7 +274,7 @@ postgresql:
     tag: "16-alpine"
   auth:
     username: "sa_user"
-    password: "postgres"
+    password: "ProdPostgresAppPassword2026!"
     database: "sa_platform"
   primary:
     persistence:
@@ -292,6 +292,6 @@ postgresql:
 
 database:
   username: "sa_user"
-  password: "postgres"
+  password: "ProdPostgresAppPassword2026!"
   name: "sa_platform"
   storageSize: "2Gi"

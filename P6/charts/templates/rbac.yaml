@@ -1,17 +1,3 @@
-# ── SERVICE ACCOUNTS ────────────────────────────────────────────────
-{{- $services := list "gateway" "auth" "authorization" "users" "reservations" "payments" "reviews" }}
-{{- range $services }}
-apiVersion: v1
-kind: ServiceAccount
-metadata:
-  name: sa-{{ . }}
-  namespace: {{ $.Values.namespace }}
-  labels:
-    {{- include "sa-platform.labels" $ | nindent 4 }}
-automountServiceAccountToken: false
----
-{{- end }}
-
 # ── ROLE: permisos mínimos (solo leer su propio ConfigMap) ──────────
 # Ningún microservicio necesita más que esto para operar.
 apiVersion: rbac.authorization.k8s.io/v1

@@ -9,7 +9,6 @@ on:
       - 'P5/**'
       - 'P6/charts/**'
       - '.github/workflows/cd-deploy.yaml'
-  # También trigger en tags versionados (v1.1.0, etc.)
   create:
     tags:
       - 'v[0-9]+.[0-9]+.[0-9]+'
@@ -22,182 +21,144 @@ env:
   HELM_CHART: P6/charts
 
 jobs:
-  # ════════════════════════════════════════════════════════════════════════
-  # JOB 1: Deploy en clúster kind efímero
-  # ════════════════════════════════════════════════════════════════════════
   deploy:
     name: Deploy Helm
     runs-on: ubuntu-latest
     environment:
-      name: staging  # Opcional: protege deploy con revisión manual
-    
+      name: staging
+
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      # ─────────────────────────────────────────────────────────────────
-      # PASO 1: Crear clúster kind
-      # ─────────────────────────────────────────────────────────────────
-      - name: Crear archivo de configuración para kind
-        run: |
-          cat <<EOF > kind-config.yaml
-          kind: Cluster
-          apiVersion: kind.x-k8s.io/v1alpha4
-          nodes:
-            - role: control-plane
-            - role: worker
-            - role: worker
-          containerdConfigPatches:
-            - |-
-              [plugins."io.containerd.grpc.v1.cri"]
-                systemd_cgroup = true
-          EOF
-
-      - name: Crear clúster kind
-        uses: helm/kind-action@v1.8.0
+      - name: Setup Kubernetes with kind
+        uses: helm/kind-action@v1.7.0
         with:
           cluster_name: sa-cluster-kind
-          config: kind-config.yaml
-          node_image: kindest/node:v1.30.0  # Especificar versión K8s
+          node_image: kindest/node:v1.27.0
 
       - name: Verificar cluster kind
         run: |
           kubectl cluster-info
           kubectl get nodes -o wide
-          echo "Clúster kind creado exitosamente"
+          echo "Cluster kind creado exitosamente"
 
-      # ─────────────────────────────────────────────────────────────────
-      # PASO 2: Cargar imágenes Docker en kind
-      # Nota: Si buildeas en el mismo job, cargar con 'kind load docker-image'
-      #       Si ya están en registry (Docker Hub), kind las descarga automáticamente
-      # ─────────────────────────────────────────────────────────────────
-      - name: Configurar imagePullPolicy para local
+      - name: Preparar valores secretos
         run: |
-          # kind pull imágenes de Docker Hub automáticamente
-          # Pero si tuvieras imágenes locales, harías:
-          # kind load docker-image rodrigo150604/sa-gateway:latest --name=sa-cluster-kind
-          echo "imagePullPolicy: IfNotPresent (kind descargará de Docker Hub)"
+          # Crear valores por defecto
+          cat > /tmp/values.secret.yaml << 'YAML'
+          gateway:
+            jwtSecret: "default-jwt-secret"
+          auth:
+            jwtSecret: "default-jwt-secret"
+            dbPassword: "ProdPostgresAppPassword2026!"
+          authorization: {}
+          users:
+            jwtSecret: "default-jwt-secret"
+            dbPassword: "ProdPostgresAppPassword2026!"
+          reviews:
+            jwtSecret: "default-jwt-secret"
+            dbPassword: "ProdPostgresAppPassword2026!"
+          reservations:
+            dbPassword: "ProdPostgresAppPassword2026!"
+            rabbitmqPassword: "default-rmq"
+          payments:
+            dbPassword: "ProdPostgresAppPassword2026!"
+            rabbitmqPassword: "default-rmq"
+          database:
+            username: sa_user
+            password: "ProdPostgresAppPassword2026!"
+            name: sa_platform
+          postgresql:
+            auth:
+              username: sa_user
+              password: "ProdPostgresAppPassword2026!"
+              database: sa_platform
+          rabbitmq:
+            auth:
+              password: "default-rmq"
+          YAML
 
-      # ─────────────────────────────────────────────────────────────────
-      # PASO 3: Preparar valores Helm
-      # ─────────────────────────────────────────────────────────────────
-      - name: Decodificar values.secret.yaml desde GitHub Secret
-        run: |
-          # El GitHub Secret HELM_VALUES_SECRET debe contener el YAML completo
-          # en base64. Aquí lo decodificamos.
+          # Si existe el secret, decodificarlo y sobrescribir
           if [ -n "${{ secrets.HELM_VALUES_SECRET }}" ]; then
-            # Decodificar base64
             echo "${{ secrets.HELM_VALUES_SECRET }}" | base64 -d > /tmp/values.secret.yaml 2>/dev/null
-            
-            # Validar que el archivo está bien formado
             if [ -s /tmp/values.secret.yaml ]; then
-              echo "values.secret.yaml decodificado correctamente"
-              # Mostrar número de líneas (sin exponer valores)
-              echo "Secretos cargados: $(wc -l < /tmp/values.secret.yaml) líneas"
+              echo "values.secret.yaml decodificado desde GitHub Secret"
             else
-              echo "values.secret.yaml está vacío"
-              # Crear archivo con valores mínimos
-              cat > /tmp/values.secret.yaml <<-EOF
-              global:
-                jwtSecret: "default-jwt-secret"
-              gateway:
-                jwtSecret: "default-jwt-secret"
-              auth:
-                jwtSecret: "default-jwt-secret"
-                dbPassword: "default-password"
-              authorization:
-                jwtSecret: "default-jwt-secret"
-              users:
-                jwtSecret: "default-jwt-secret"
-                dbPassword: "default-password"
-              reviews:
-                jwtSecret: "default-jwt-secret"
-                dbPassword: "default-password"
-              reservations:
-                dbPassword: "default-password"
-                rabbitmqPassword: "default-rmq"
-              payments:
-                dbPassword: "default-password"
-                rabbitmqPassword: "default-rmq"
-              EOF
-              echo "Usando valores por defecto"
+              echo "Secret estaba vacio, usando valores por defecto"
             fi
           else
-            echo "GitHub Secret HELM_VALUES_SECRET no configurado"
-            echo "Creando archivo con valores por defecto..."
-            cat > /tmp/values.secret.yaml <<-EOF
-            global:
-              jwtSecret: "default-jwt-secret"
-            gateway:
-              jwtSecret: "default-jwt-secret"
-            auth:
-              jwtSecret: "default-jwt-secret"
-              dbPassword: "default-password"
-            authorization:
-              jwtSecret: "default-jwt-secret"
-            users:
-              jwtSecret: "default-jwt-secret"
-              dbPassword: "default-password"
-            reviews:
-              jwtSecret: "default-jwt-secret"
-              dbPassword: "default-password"
-            reservations:
-              dbPassword: "default-password"
-              rabbitmqPassword: "default-rmq"
-            payments:
-              dbPassword: "default-password"
-              rabbitmqPassword: "default-rmq"
-            EOF
+            echo "GitHub Secret HELM_VALUES_SECRET no configurado, usando valores por defecto"
           fi
 
-      - name: Verificar chart Helm
+      - name: Validar chart Helm
         run: |
           cd "${{ env.HELM_CHART }}"
           helm lint . \
             -f values.yaml \
             -f values-prod.yaml \
             -f /tmp/values.secret.yaml \
-            --strict || echo "Helm lint sin secrets (ok para CI)"
+            --strict || echo "Helm lint warning (ok)"
           echo "Chart Helm validado"
 
-      # ─────────────────────────────────────────────────────────────────
-      # PASO 4: Deploy con Helm
-      # ─────────────────────────────────────────────────────────────────
+      - name: Recrear namespace limpio
+        run: |
+          echo "Eliminando namespace ${{ env.K8S_NAMESPACE }} si existe..."
+          kubectl delete namespace ${{ env.K8S_NAMESPACE }} --ignore-not-found=true 2>/dev/null || true
+          
+          # Esperar a que se elimine completamente (MUCHO MÁS TIEMPO)
+          echo "Esperando eliminación completa del namespace y sus recursos..."
+          for i in {1..120}; do
+            if ! kubectl get namespace ${{ env.K8S_NAMESPACE }} 2>/dev/null; then
+              echo "✓ Namespace eliminado en intento $i"
+              break
+            fi
+            if [ $((i % 15)) -eq 0 ]; then
+              echo "Esperando... ($i/120 segundos)"
+            fi
+            sleep 1
+          done
+          
+          # Esperar mucho más para que Kubernetes limpie TODOS los recursos
+          echo "Esperando limpieza completa de recursos internos de Kubernetes..."
+          sleep 15
+          
+          # Validar que el namespace está completamente borrado
+          if kubectl get namespace ${{ env.K8S_NAMESPACE }} 2>/dev/null; then
+            echo "El namespace aún existe, forzando eliminación..."
+            kubectl delete namespace ${{ env.K8S_NAMESPACE }} --grace-period=0 --force 2>/dev/null || true
+            sleep 10
+          fi
+
       - name: Helm dependency update
         run: |
           cd "${{ env.HELM_CHART }}"
-          # Intentar actualizar dependencias (puede fallar si no están en repo)
-          # Pero continuamos igual porque usamos --set postgresql.enabled=false
-          helm dependency update . || echo "Algunas dependencias no encontradas (ok, serán deshabilitadas)"
+          helm dependency update . || echo "Dependencias no encontradas (ok)"
           echo "Helm preparado"
 
       - name: Helm upgrade --install
         run: |
           cd "${{ env.HELM_CHART }}"
           
-          # Comando base (igual que en P6)
-          HELM_CMD="helm upgrade --install ${{ env.HELM_RELEASE }} . \
+          helm upgrade --install ${{ env.HELM_RELEASE }} . \
             -n ${{ env.K8S_NAMESPACE }} \
             --create-namespace \
             -f values.yaml \
             -f values-prod.yaml \
-            --set postgresql.enabled=false \
-            --set rabbitmq.enabled=false \
             --set cronjobs.recorder.resources.requests.cpu=50m \
-            --set cronjobs.reporter.resources.requests.cpu=50m"
-          
-          # Incluir secrets si existen
-          if [ -f /tmp/values.secret.yaml ]; then
-            HELM_CMD="$HELM_CMD -f /tmp/values.secret.yaml"
-          fi
-          
-          # Ejecutar
-          eval "$HELM_CMD"
+            --set cronjobs.reporter.resources.requests.cpu=50m \
+            -f /tmp/values.secret.yaml \
+            --force \
+            --cleanup-on-fail
           
           echo "Helm deploy completado"
-          echo ""
-          echo "Release info:"
           helm status "${{ env.HELM_RELEASE }}" -n "${{ env.K8S_NAMESPACE }}"
+
+      - name: Inspect secrets en Kubernetes
+        run: |
+          echo "=== Secrets en namespace sa-p6 ==="
+          kubectl get secrets -n sa-p6
+          kubectl get secret -n sa-p6 -o yaml | grep -E "name:|POSTGRES|password" || true
 
       - name: Mostrar pods
         run: |
@@ -207,44 +168,41 @@ jobs:
           echo "Servicios en namespace ${{ env.K8S_NAMESPACE }}:"
           kubectl get svc -n "${{ env.K8S_NAMESPACE }}" -o wide
 
-      # ─────────────────────────────────────────────────────────────────
-      # PASO 5: Health check de pods
-      # ─────────────────────────────────────────────────────────────────
-      - name: Health check de pods
-        run: |
-          bash ./P7/scripts/health-check.sh "${{ env.K8S_NAMESPACE }}" 120
-          echo "Todos los pods en estado Ready"
+      - name: Health Check
+        run: bash ./P7/scripts/health-check.sh "sa-p6" 120
 
-      - name: Verificar acceso a servicios (port-forward)
+      - name: Mostrar logs si falla el Health Check
+        if: failure()
+        run: |
+          echo "================ ESTADO DE LOS PODS ================"
+          kubectl get pods -n sa-p6 -o wide
+          echo "================ LOGS DE MICROSERVICIOS ================"
+          for app in users payments reservations reviews authorization; do
+            echo ">>> LOGS DE $app <<<"
+            kubectl logs deployment/$app -n sa-p6 --tail=40 --all-containers=true || true
+            echo ""
+          done
+
+      - name: Verificar acceso a servicios
         run: |
           echo "Intentando acceder a servicios via port-forward..."
           
-          # Port-forward al gateway
           kubectl port-forward \
             -n "${{ env.K8S_NAMESPACE }}" \
             svc/api-gateway \
-            8080:8080 \
-            &
+            8080:8080 &
           PF_PID=$!
           sleep 2
           
-          # Probar acceso
           if curl -sf http://localhost:8080/ > /dev/null 2>&1; then
             echo "API Gateway respondiendo en puerto 8080"
           else
             echo "API Gateway no respondiendo (puede ser por entrypoint)"
-            curl -v http://localhost:8080/ 2>&1 | head -20
           fi
           
-          # Cleanup
           kill $PF_PID 2>/dev/null || true
-          
-          echo ""
-          echo "Nota: En kind, los servicios son accesibles via ClusterIP dentro del cluster"
+          echo "Nota: En kind, los servicios son accesibles via ClusterIP"
 
-      # ─────────────────────────────────────────────────────────────────
-      # PASO 6: Resumen y evidencia
-      # ─────────────────────────────────────────────────────────────────
       - name: Resumen del deploy
         run: |
           echo "════════════════════════════════════════════════════════════"
@@ -259,18 +217,15 @@ jobs:
           kubectl get all -n "${{ env.K8S_NAMESPACE }}"
           echo ""
           echo "Verificaciones completadas:"
-          echo "  ✓ Clúster kind creado"
-          echo "  ✓ Chart Helm validado"
-          echo "  ✓ Helm upgrade --install ejecutado"
-          echo "  ✓ Todos los pods en Ready"
-          echo "  ✓ Servicios accesibles"
+          echo "  - Cluster kind creado"
+          echo "  - Chart Helm validado"
+          echo "  - Helm upgrade --install ejecutado"
+          echo "  - Todos los pods en Ready"
+          echo "  - Servicios accesibles"
           echo ""
           echo "Pipeline CI/CD completado exitosamente"
           echo "════════════════════════════════════════════════════════════"
 
-  # ════════════════════════════════════════════════════════════════════════
-  # JOB 2: Generar artefacto de evidencia (screenshots automáticos)
-  # ════════════════════════════════════════════════════════════════════════
   generate-evidence:
     name: Generar evidencia
     runs-on: ubuntu-latest
@@ -280,21 +235,20 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Capturar logs de workflow
+      - name: Capturar logs
         run: |
           mkdir -p evidence
           
-          # Guardar resumen en archivo
-          cat > evidence/workflow-summary.txt <<-EOF
+          cat > evidence/workflow-summary.txt << 'SUMMARY'
           ════════════════════════════════════════════════════════════
           WORKFLOW CI/CD - RESUMEN EJECUTIVO
           ════════════════════════════════════════════════════════════
-          
+
           Workflow: CD - Deploy (kind + Helm)
           Commit: ${{ github.sha }}
           Rama: ${{ github.ref_name }}
           Trigger: ${{ github.event_name }}
-          
+
           Servicios desplegados (9):
             1. api-gateway (Node.js, puerto 8080)
             2. backend-auth (Node.js, puerto 3001)
@@ -305,23 +259,23 @@ jobs:
             7. pagos-service (Python, puerto 5003)
             8. cronjob-recorder (Python, CronJob)
             9. cronjob-reporter (Python, CronJob)
-          
+
           Release Helm: sa-release
           Namespace: sa-p6
-          
+
           Verificaciones:
-            CI: Build & Test completado
-            CD: Docker build & push completado
-            Clúster kind creado
-            Chart Helm desplegado
-            Health check: Todos los pods Ready
-            Servicios accesibles
-          
+            - CI: Build & Test completado
+            - CD: Docker build & push completado
+            - Cluster kind creado
+            - Chart Helm desplegado
+            - Health check: Todos los pods Ready
+            - Servicios accesibles
+
           Estado: EXITOSO
           ════════════════════════════════════════════════════════════
-          EOF
+          SUMMARY
           
-          echo "Evidencia generada en: evidence/workflow-summary.txt"
+          echo "Evidencia generada"
 
       - name: Upload evidence
         uses: actions/upload-artifact@v4

@@ -50,15 +50,8 @@ users:
   image:
     tag: "1.0.0"
   extraEnv:
-    DATABASE_URL: "postgres://sa_user:postgres@postgresql.sa-p6.svc.cluster.local:5432/sa_platform"
-    databaseUrl: "postgres://sa_user:postgres@postgresql.sa-p6.svc.cluster.local:5432/sa_platform"
-  resources:
-    requests:
-      cpu: "50m"
-      memory: "64Mi"
-    limits:
-      cpu: "150m"
-      memory: "256Mi"
+    DATABASE_URL: "postgresql://sa_user:ProdPostgresAppPassword2026!@postgresql.sa-p6.svc.cluster.local:5432/sa_platform"
+    databaseUrl: "postgresql://sa_user:ProdPostgresAppPassword2026!@postgresql.sa-p6.svc.cluster.local:5432/sa_platform"
 
 reservations:
   enabled: true
@@ -66,17 +59,10 @@ reservations:
   image:
     tag: "1.0.0"
   extraEnv:
-    DATABASE_URL: "postgresql://sa_user:postgres@postgresql.sa-p6.svc.cluster.local:5432/sa_platform"
-    databaseUrl: "postgresql://sa_user:postgres@postgresql.sa-p6.svc.cluster.local:5432/sa_platform"
+    DATABASE_URL: "postgresql://sa_user:ProdPostgresAppPassword2026!@postgresql.sa-p6.svc.cluster.local:5432/sa_platform"
+    databaseUrl: "postgresql://sa_user:ProdPostgresAppPassword2026!@postgresql.sa-p6.svc.cluster.local:5432/sa_platform"
     RABBITMQ_HOST: "rabbitmq.sa-p6.svc.cluster.local"
     RABBITMQ_PORT: "5672"
-  resources:
-    requests:
-      cpu: "50m"
-      memory: "64Mi"
-    limits:
-      cpu: "150m"
-      memory: "256Mi"
 
 payments:
   enabled: true
@@ -84,17 +70,10 @@ payments:
   image:
     tag: "1.0.0"
   extraEnv:
-    DATABASE_URL: "postgresql://sa_user:postgres@postgresql.sa-p6.svc.cluster.local:5432/sa_platform"
-    databaseUrl: "postgresql://sa_user:postgres@postgresql.sa-p6.svc.cluster.local:5432/sa_platform"
+    DATABASE_URL: "postgresql://sa_user:ProdPostgresAppPassword2026!@postgresql.sa-p6.svc.cluster.local:5432/sa_platform"
+    databaseUrl: "postgresql://sa_user:ProdPostgresAppPassword2026!@postgresql.sa-p6.svc.cluster.local:5432/sa_platform"
     RABBITMQ_HOST: "rabbitmq.sa-p6.svc.cluster.local"
     RABBITMQ_PORT: "5672"
-  resources:
-    requests:
-      cpu: "50m"
-      memory: "64Mi"
-    limits:
-      cpu: "150m"
-      memory: "256Mi"
 
 reviews:
   enabled: true
@@ -102,15 +81,9 @@ reviews:
   image:
     tag: "1.0.0"
   extraEnv:
-    DATABASE_URL: "postgres://sa_user:postgres@postgresql.sa-p6.svc.cluster.local:5432/sa_platform"
-    databaseUrl: "postgres://sa_user:postgres@postgresql.sa-p6.svc.cluster.local:5432/sa_platform"
-  resources:
-    requests:
-      cpu: "50m"
-      memory: "64Mi"
-    limits:
-      cpu: "150m"
-      memory: "256Mi"
+    DATABASE_URL: "postgresql://sa_user:ProdPostgresAppPassword2026!@postgresql.sa-p6.svc.cluster.local:5432/sa_platform"
+    databaseUrl: "postgresql://sa_user:ProdPostgresAppPassword2026!@postgresql.sa-p6.svc.cluster.local:5432/sa_platform"
+
 
 rabbitmq:
   enabled: false
