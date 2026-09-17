@@ -1,0 +1,18 @@
+# Archivos de estado de Terraform
+*.tfstate
+*.tfstate.*
+
+# Directorio de ejecucion y proveedores
+.terraform/
+
+# Planes de ejecución generados
+tfplan
+*.tfplan
+
+# Variables con datos sensibles o entornos específicos
+*.tfvars
+*.tfvars.json
+
+# Logs de errores
+crash.log
+crash.*.log
