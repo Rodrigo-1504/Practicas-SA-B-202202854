@@ -136,7 +136,7 @@ jobs:
       - name: Mostrar resumen
         run: |
           echo "════════════════════════════════════════════════════════════"
-          echo "WORKFLOW CD - DOCKER BUILD & PUSH COMPLETADO"
+          echo "WORKFLOW CD - DOCKER BUILD & PUSH COMPLETADO "
           echo "════════════════════════════════════════════════════════════"
           echo ""
           echo "Imágenes publicadas en Docker Hub:"
