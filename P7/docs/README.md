@@ -541,3 +541,5 @@ Tags: sa-gateway:v1.1.0, sa-gateway:latest
 * Solo workflows del repositorio pueden acceder
 * No se exponen a PRs de forks (protección contra malware)
 * Se revelan solo en logs del repository owner (protegido)
+
+---
