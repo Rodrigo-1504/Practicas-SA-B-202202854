@@ -1,0 +1,99 @@
+name: CI/CD - GitOps (Trivy + Auto-PR)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'P4/**'
+      - 'P5/scripts/**'
+      - '.github/workflows/ci-cd-gitops.yaml'
+
+env:
+  REGISTRY: docker.io
+  REGISTRY_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+
+jobs:
+  build-scan:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - name: api-gateway
+            path: P4/api-gateway
+            image_name: sa-gateway
+          - name: backend-auth
+            path: P4/backend-auth
+            image_name: sa-auth
+          - name: backend-authorization
+            path: P4/backend-authorization
+            image_name: sa-authorization
+          - name: usuarios-service
+            path: P4/usuarios-service
+            image_name: sa-users
+          - name: resenas-service
+            path: P4/resenas-service
+            image_name: sa-reviews
+          - name: reservas-service
+            path: P4/reservas-service
+            image_name: sa-reservations
+          - name: pagos-service
+            path: P4/pagos-service
+            image_name: sa-payments
+    
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set tag
+        id: tag
+        run: |
+          SHORT_SHA=$(git rev-parse --short HEAD)
+          echo "tag=${SHORT_SHA}" >> $GITHUB_OUTPUT
+
+      - name: Build image
+        run: |
+          docker build -t ${{ env.REGISTRY_USERNAME }}/${{ matrix.image_name }}:${{ steps.tag.outputs.tag }} ${{ matrix.path }}/
+
+      - name: Scan with Trivy
+        uses: aquasecurity/trivy-action@master
+        with:
+          image-ref: ${{ env.REGISTRY_USERNAME }}/${{ matrix.image_name }}:${{ steps.tag.outputs.tag }}
+          format: 'table'
+          exit-code: '1'
+          ignore-unfixed: true
+          severity: 'CRITICAL,HIGH'
+
+      - name: Login DockerHub
+        uses: docker/login-action@v2
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Push image
+        run: |
+          docker push ${{ env.REGISTRY_USERNAME }}/${{ matrix.image_name }}:${{ steps.tag.outputs.tag }}
+
+  update-gitops:
+    needs: build-scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Update GitOps repo
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SHORT_SHA: ${{ github.sha }}
+        run: |
+          git clone https://github.com/Rodrigo-1504/sa-gitops-p8.git gitops-temp
+          cd gitops-temp
+          
+          for svc in gateway auth authorization users reviews reservations payments; do
+            sed -i "s/tag: .*/tag: \"${SHORT_SHA:0:7}\"/g" charts/${svc}/values.yaml
+          done
+          
+          git config user.name "GitHub Actions"
+          git config user.email "actions@github.com"
+          git add charts/
+          git commit -m "chore: update image tags to ${SHORT_SHA:0:7}" || true
+          git push https://Rodrigo-1504:${GH_TOKEN}@github.com/Rodrigo-1504/sa-gitops-p8.git main || true

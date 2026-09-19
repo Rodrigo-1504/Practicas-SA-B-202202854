@@ -41,7 +41,7 @@ resource "google_container_node_pool" "primary_nodes" {
   cluster    = google_container_cluster.sa_cluster_p8.name
   location   = var.gcp_zone
   # VMs a desplegar
-  node_count = 1
+  node_count = 2
 
   node_config {
     machine_type = "e2-medium"
