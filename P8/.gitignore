@@ -16,3 +16,8 @@ tfplan
 # Logs de errores
 crash.log
 crash.*.log
+
+
+*.conf
+*.txt
+*.csv
