@@ -74,22 +74,26 @@ jobs:
     needs: build-scan
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout GitOps
+        uses: actions/checkout@v4
+        with:
+          repository: Rodrigo-1504/sa-gitops-p8
+          token: ${{ secrets.PAT_GITOPS }}
+          path: gitops-repo
 
-      - name: Update GitOps repo
-        env:
-          GITHUB_PAT: ${{ secrets.GITHUB_PAT_GITOPS }}
-          SHORT_SHA: ${{ github.sha }}
+      - name: Update tags
         run: |
-          git clone https://${GITHUB_PAT}@github.com/Rodrigo-1504/sa-gitops-p8.git gitops-temp
-          cd gitops-temp
-          
+          SHORT_SHA=$(echo ${{ github.sha }} | cut -c1-7)
+          cd gitops-repo
           for svc in gateway auth authorization users reviews reservations payments; do
-            sed -i "s/tag: .*/tag: \"${SHORT_SHA:0:7}\"/g" charts/${svc}/values.yaml
+            sed -i "s/tag: .*/tag: \"${SHORT_SHA}\"/g" charts/${svc}/values.yaml
           done
-          
-          git config user.name "GitHub Actions"
-          git config user.email "actions@github.com"
-          git add charts/
-          git commit -m "chore: update image tags to ${SHORT_SHA:0:7}" || true
-          git push https://${GITHUB_PAT}@github.com/Rodrigo-1504/sa-gitops-p8.git main || true
+
+      - name: Create Pull Request
+        uses: peter-evans/create-pull-request@v5
+        with:
+          token: ${{ secrets.PAT_GITOPS }}
+          path: gitops-repo
+          commit-message: "chore: update image tags to ${{ github.sha }}"
+          title: "chore: update images to ${{ github.sha }}"
+          branch: "update-${{ github.sha }}"
