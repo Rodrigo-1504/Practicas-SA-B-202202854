@@ -1,42 +1,52 @@
-# Diagrama del Flujo GitOps Completo
+# Diagrama del Flujo GitOps y Entrega Progresiva
 
 ```mermaid
 flowchart TD
-    A["Dev: git push P4 o P5"]
-    A --> B["GitHub Actions ci-cd-gitops.yaml"]
-    B --> C["docker build sa-*:SHA"]
-    C --> D{Trivy scan}
-    D -->|CVE CRITICAL| E["BLOQUEA - no pushea"]
-    D -->|OK| F["docker push Docker Hub"]
-    F --> G["cosign sign"]
-    G --> H["commit a sa-gitops-p8<br/>charts/*/values.yaml"]
-    H --> I["ArgoCD detecta cambios"]
-    I --> J["helm template"]
-    J --> K["Kyverno Webhook"]
-    K --> L{Validacion OK?}
-    L -->|NO latest| M["BLOQUEA"]
-    L -->|NO limites| N["BLOQUEA"]
-    L -->|NO non-root| O["BLOQUEA"]
-    L -->|SI| P["Aplica Helm Release"]
-    P --> Q["Argo Rollout: 25%"]
-    Q --> R["Pausa 1 min"]
-    R --> S{Healthy?}
-    S -->|SI| T["Rollout: 50%"]
-    S -->|NO| U["REVERSION automatica"]
-    T --> V["Rollout: 100%"]
-    V --> W["Completed"]
-    U --> X["Restaura stable RS"]
-    X --> Y["Zero impact"]
-    I -.->|reconciliacion| Z["Estado real == Git"]
+    A["Dev: git push (P4/P5/Main)"] --> B["GitHub Actions: ci-cd-gitops.yaml"]
     
-    style A fill:#e8f5e9
-    style E fill:#ffebee
-    style F fill:#e1f5fe
-    style P fill:#c8e6c9
-    style W fill:#c8e6c9
-    style U fill:#ffcdd2
-    style Y fill:#ffe0b2
-    style Z fill:#b3e5fc
+    subgraph CI["1. Integración Continua & Seguridad"]
+        B --> C["Docker Build: sa-*:SHORT_SHA"]
+        C --> D{"Trivy Vulnerability Scan"}
+        D -->|CVE CRITICAL / HIGH| E["BLOQUEO: Falla Pipeline"]
+        D -->|Aprobado| F["Docker Push a Docker Hub"]
+        F --> G["Cosign: Firma digital con Clave Privada"]
+    end
+
+    subgraph GitOps_Sync["2. Declaración GitOps"]
+        G --> H["Auto-commit/PR a repo sa-gitops-p8"]
+        H --> I["ArgoCD Controller detecta cambios (Polling/Webhook)"]
+        I --> J["Helm Template: Renderizado de manifiestos"]
+    end
+
+    subgraph Cluster_Admission["3. Políticas de Admisión (Kyverno)"]
+        J --> K["Kyverno Admission Webhook"]
+        K --> L{"Validación de Políticas (Enforce)"}
+        L -->|Uso de :latest| M[" Rechazado: Prohibit Latest"]
+        L -->|Sin Límites CPU/RAM| N["Rechazado: Require Limits"]
+        L -->|Ejecución como Root| O["Rechazado: Require Non-Root"]
+        L -->|Cumple Políticas| P["Aplica Recursos en sa-p8"]
+    end
+
+    subgraph Rollout_Canary["4. Despliegue Progresivo (Argo Rollouts)"]
+        P --> Q["Canary Step 1: 25% Tráfico"]
+        Q --> R["Ejecución de AnalysisTemplate (Prueba k6)"]
+        R --> S{"Métricas & Health Check OK?"}
+        S -->|Fallido / Rejection| T["REVERSIÓN AUTOMÁTICA (Rollback)"]
+        S -->|Exitoso| U["Canary Step 2: 50% Tráfico"]
+        U --> V["Canary Step 3: 100% Tráfico (Promotion)"]
+        V --> W["Despliegue Completado"]
+        T --> X["Restauración a ReplicaSet Estable (Zero Downtime)"]
+    end
+
+    style A fill:#e8f5e9,stroke:#2e7d32
+    style E fill:#ffebee,stroke:#c62828
+    style M fill:#ffebee,stroke:#c62828
+    style N fill:#ffebee,stroke:#c62828
+    style O fill:#ffebee,stroke:#c62828
+    style T fill:#ffcdd2,stroke:#b71c1c
+    style W fill:#c8e6c9,stroke:#2e7d32
+    style X fill:#ffe0b2,stroke:#e65100
+
 ```
 
 ## Descripción Fase por Fase
@@ -72,4 +82,3 @@ flowchart TD
 - ArgoCD reconcilia cada 3-5 minutos
 - Si alguien hace `kubectl delete pod` → ArgoCD lo recrea
 - Estado real siempre == Estado en Git
-

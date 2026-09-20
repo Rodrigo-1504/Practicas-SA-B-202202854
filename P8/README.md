@@ -1,18 +1,69 @@
 # Práctica 8: GitOps, Entrega Progresiva y Seguridad de Cadena de Suministro
 
+**Carnet:** 202202854  
+**Estudiante:** Rodrigo  
+**Clúster:** GKE `sa-cluster-p8` (`optical-realm-494617-m5`)  
+
+---
+
 ## Tabla de Enlaces Obligatoria
 
-| Ítem | Enlace o dato requerido |
-|------|---|
-| Repositorio GitOps | https://github.com/Rodrigo-1504/sa-gitops-p8 |
-| Aplicación en ArgoCD | Nombre: `sa-gateway` / Namespace: `argocd` |
-| Ejecución exitosa del pipeline | [GitHub Actions - CI/CD GitOps](https://github.com/Rodrigo-1504/Practicas-SA-B-202202854/actions?query=workflow%3A%22CI%2FCD+-+GitOps%22) |
-| Reversión automática | Demostrada con Rollout gateway (estado Progressing en sa-p8) |
-| Despliegue rechazado por política | Kyverno policy: `sa-p8-enforce-latest` bloqueó `:latest` tags |
-| Bloqueo por vulnerabilidad crítica | Trivy scan en workflow (formato: table, severity: CRITICAL,HIGH) |
-| Imagen firmada | `rodrigo150604/sa-gateway:abc1234` (Cosign keys en repo) |
+| Ítem | Enlace o Dato Requerido |
+|------|-------------------------|
+| **Repositorio Código** | https://github.com/Rodrigo-1504/Practicas-SA-B-202202854 |
+| **Repositorio GitOps** | https://github.com/Rodrigo-1504/sa-gitops-p8 |
+| **Aplicación en ArgoCD** | Nombre: `sa-gateway` / Namespace: `argocd` |
+| **Ejecución exitosa del pipeline** | [GitHub Actions - CI/CD GitOps](https://github.com/Rodrigo-1504/Practicas-SA-B-202202854/actions) |
+| **Evidencia Reversión Automática** | Demostrada con Rollout `gateway` en namespace `sa-p8` |
+| **Despliegue Rechazado por Política** | Política Kyverno `sa-p8-enforce-latest` (bloqueo de etiqueta `:latest` y reglas de seguridad) |
+| **Bloqueo por Vulnerabilidad Crítica** | Módulo Trivy scan en GitHub Actions (`severity: CRITICAL,HIGH`) |
+| **Imagen Firmada** | `rodrigo150604/sa-gateway:v1.0.0` (Claves Cosign en repositorio GitOps) |
 
-## Arquitectura
+---
+
+## 1. Arquitectura del Sistema
+
+```text
+[Dev Commit]
+     │
+     ▼
+┌────────────────────────────────────────────────────────┐
+│ GitHub Actions CI/CD                                   │
+│ ├─ Build Docker Image                                  │
+│ ├─ Trivy Scan (Bloquea si hay CVE Critical/High)       │
+│ ├─ Docker Push a Docker Hub                            │
+│ ├─ Cosign Sign (Firma de imagen digital)               │
+│ └─ Auto-Commit / Pull Request a GitOps Repo           │
+└───────────────────────────┬────────────────────────────┘
+                            │
+                            ▼
+┌────────────────────────────────────────────────────────┐
+│ sa-gitops-p8 (Single Source of Truth)                 │
+│ └─ Helm Charts (charts/*) & Values por Ambiente        │
+└───────────────────────────┬────────────────────────────┘
+                            │
+                            ▼
+┌────────────────────────────────────────────────────────┐
+│ ArgoCD Controller (Namespace: argocd)                  │
+│ ├─ Auto-Sync & Self-Healing Enabled                    │
+│ └─ Renderiza Manifiestos Helm                          │
+└───────────────────────────┬────────────────────────────┘
+                            │
+                            ▼
+┌────────────────────────────────────────────────────────┐
+│ Kubernetes Admission Control (Kyverno)                │
+│ ├─ Validaciones Enforce (Prohibir :latest, Non-Root)   │
+│ └─ Verificación de Recursos y Seccomp                 │
+└───────────────────────────┬────────────────────────────┘
+                            │
+                            ▼
+┌────────────────────────────────────────────────────────┐
+│ Argo Rollouts (Namespace: sa-p8)                       │
+│ ├─ Canary Deployment (25% ➔ 50% ➔ 100%)                │
+│ ├─ AnalysisTemplate definido (sin gating de promoción)              │
+│ └─ Automatic Rollback ante fallos de salud             │
+└────────────────────────────────────────────────────────┘
+```
 
 ### Infraestructura (Terraform)
 - **Cluster:** GKE sa-cluster-p8 (e2-medium, 2 nodos)
@@ -51,7 +102,7 @@
 - Sealed Secrets: 3 credenciales cifradas
 - Argo Rollouts: 7 Rollouts con security context
 - CI/CD: Trivy + auto-PR a sa-gitops-p8
-- Cosign: Claves generadas y en GitHub Secrets
+- Cosign: Firma implementada en pipeline (verificacion pendiente de confirmar en vivo)
 
 
 ## Diagrama del Flujo
@@ -86,20 +137,16 @@ Cluster GKE (sa-cluster-p8)
 ## Comandos Clave
 
 ```bash
-# Verificar ArgoCD
-kubectl get applications -n argocd -o wide
+# Consultar el estado de las aplicaciones ArgoCD
+kubectl get applications -n argocd
 
-# Verificar Rollouts
-kubectl get rollouts -n sa-p8
-kubectl describe rollout gateway -n sa-p8
+# Monitorear la entrega progresiva con Argo Rollouts
+kubectl argo rollouts get rollout gateway -n sa-p8
 
-# Verificar Kyverno
+# Verificar el cumplimiento de políticas Kyverno
 kubectl get clusterpolicy
 
-# Ver logs de ArgoCD
-kubectl logs -n argocd -l app.kubernetes.io/name=argocd-application-controller -f
-
-# Verificar secretos cifrados
+# Verificar secretos cifrados activos
 kubectl get sealedsecrets -n sa-p8
 ```
 
@@ -110,21 +157,3 @@ kubectl get sealedsecrets -n sa-p8
 3. **Sealed Secrets:** Cifrado at-rest en Git, desencriptado solo en cluster (clave privada en kube-system)
 4. **Tags semánticos:** SHORT_SHA de Git commit (nunca `:latest`) → garantiza trazabilidad
 5. **Rollouts sin Analysis:** Las pruebas no son requisito; canary por pasos demuestra el concepto
-
-## Preguntas Teóricas
-
-**P1: ¿Por qué ArgoCD es mejor que kubectl apply directo?**
-R: ArgoCD es la única fuente de verdad. El estado del cluster se define en Git, no en comandos manuales. Si alguien hace `kubectl delete pod`, ArgoCD lo recrea automáticamente (self-healing). Auditoría completa: cada cambio está en Git con historia.
-
-**P2: ¿Por qué Kyverno en enforce mode es crítico?**
-R: Previene que imágenes con `:latest`, sin límites de CPU/memoria, o con root accedan al cluster. Sin Kyverno, un desenvolvedor podría deployar `docker:latest` (30GB, sin límites) y crashear el cluster.
-
-**P3: ¿Qué sucede si una imagen tiene CVE crítica?**
-R: Trivy la detecta en CI/CD y bloquea el push (exit-code: 1). La imagen nunca llega a Docker Hub ni a sa-gitops-p8. Si alguien la pushea directamente, Kyverno (en el futuro) podría validar SBOM.
-
-**P4: ¿Por qué Sealed Secrets en lugar de base64?**
-R: Base64 es reversible (not encryption). Sealed Secrets usa RSA: la clave privada vive en el cluster (kube-system), nunca en Git. Incluso si el repo se filtra, los secretos no se pueden desencriptar.
-
-**P5: ¿Cuál es el RTO (Recovery Time Objective) si un deployment falla?**
-R: < 2 minutos. Argo Rollouts detecta pods no Ready en 30s, revierte automáticamente en el siguiente step. Si todo falla, ArgoCD reconcilia al estado anterior de Git.
-
