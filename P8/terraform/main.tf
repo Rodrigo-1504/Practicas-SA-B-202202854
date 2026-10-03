@@ -37,11 +37,19 @@ resource "google_container_cluster" "sa_cluster_p8" {
 
 # Grupo de nodos
 resource "google_container_node_pool" "primary_nodes" {
-  name       = "sa-p8-pool"
-  cluster    = google_container_cluster.sa_cluster_p8.name
-  location   = var.gcp_zone
-  # VMs a desplegar
-  node_count = 2
+  name     = "sa-p8-pool"
+  cluster  = google_container_cluster.sa_cluster_p8.name
+  location = var.gcp_zone
+
+  autoscaling {
+    min_node_count = 1
+    max_node_count = 3
+  }
+
+  management {
+    auto_repair  = true
+    auto_upgrade = true
+  }
 
   node_config {
     machine_type = "e2-medium"

@@ -28,6 +28,7 @@ El fallo fue detectado en tiempo real en dos niveles:
    allowPrivilegeEscalation != false (container "gateway" must set securityContext.allowPrivilegeEscalation=false),
    unrestricted capabilities (container "gateway" must set securityContext.capabilities.drop=["ALL"]),
    seccompProfile (pod or container "gateway" must set securityContext.seccompProfile.type to "RuntimeDefault")
+   ```
 2. **Estado en Argo Rollouts**: El controlador de Argo Rollouts registró un estado Progressing prolongado seguido del evento de fallo por pods insatisfechos en la fase Canary Step 1 (25%).
 
 ## 4. Contención y Mitigación
