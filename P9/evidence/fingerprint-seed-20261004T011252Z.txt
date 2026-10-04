@@ -1,0 +1,7 @@
+CREATE TABLE
+INSERT 0 100
+ filas |              huella              
+-------+----------------------------------
+   100 | d5701e8fb2107c3ffb58d4bf7598360f
+(1 row)
+
