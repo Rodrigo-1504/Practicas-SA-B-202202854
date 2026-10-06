@@ -1,0 +1,5 @@
+RESPALDO_USADO primer-respaldo
+RESPALDO_COMPLETADO 2026-10-04T06:19:04Z
+Error from server (NotFound): pods "postgres-0" not found
+HUELLA_AL_INICIO   
+Error from server (NotFound): pods "postgres-0" not found

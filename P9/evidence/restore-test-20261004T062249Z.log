@@ -1,0 +1,12 @@
+RESPALDO_USADO primer-respaldo
+RESPALDO_COMPLETADO 2026-10-04T06:19:04Z
+HUELLA_AL_INICIO   100 filas, huella d5701e8fb2107c3ffb58d4bf7598360f
+INSERT 0 5
+DATOS_POSTERIORES_AL_RESPALDO 2026-10-04T06:22:56Z
+HUELLA_PREVIA_AL_DESASTRE 105 filas, huella 322496676d8c4b6d711168c4d0183c64
+DESASTRE_INICIO 2026-10-04T06:22:57Z
+statefulset.apps/postgres scaled
+pod/postgres-0 condition met
+persistentvolumeclaim "data-postgres-0" deleted from sa-p8 namespace
+DATOS_ELIMINADOS 2026-10-04T06:23:02Z
+velero: Restore.velero.io "restore-20261004T062302" is invalid: metadata.name: Invalid value: "restore-20261004T062302": a lowercase RFC 1123 subdomain must consist of lower case alphanumeric characters, '-' or '.', and must start and end with an alphanumeric character (e.g. 'example.com', regex used for validation is '[a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*')

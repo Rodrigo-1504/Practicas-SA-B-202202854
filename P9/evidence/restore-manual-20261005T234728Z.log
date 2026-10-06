@@ -1,0 +1,13 @@
+INICIO_RESTAURACION 2026-10-05T23:47:28Z
+Restore request "restore-postgres-1" submitted successfully.
+Waiting for restore to complete. You may safely press ctrl-c to stop waiting - your restore will continue in the background.
+.......................
+Restore completed with status: Completed. You may check for more information using the commands `velero restore describe restore-postgres-1` and `velero restore logs restore-postgres-1`.
+VELERO_FIN 2026-10-05T23:48:04Z
+NAME                                    STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   VOLUMEATTRIBUTESCLASS   AGE
+persistentvolumeclaim/data-postgres-0   Bound    pvc-ee157876-1f57-4548-887d-4c1f5f991b6d   10Gi       RWO            standard-rwo   <unset>                 24s
+
+NAME                                                        CAPACITY   ACCESS MODES   RECLAIM POLICY   STATUS   CLAIM                   STORAGECLASS   VOLUMEATTRIBUTESCLASS   REASON   AGE
+persistentvolume/pvc-ee157876-1f57-4548-887d-4c1f5f991b6d   10Gi       RWO            Delete           Bound    sa-p8/data-postgres-0   standard-rwo   <unset>                          24s
+100 filas, huella d5701e8fb2107c3ffb58d4bf7598360f
+0 filas post-respaldo
