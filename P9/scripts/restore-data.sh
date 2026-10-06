@@ -6,13 +6,14 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 source "$ROOT/scripts/lib.sh"
 mkdir -p "$ROOT/evidence"
-LOG="$ROOT/evidence/restore-data-$(date -u +%Y%m%dT%H%M%SZ).log"
+LOG="$ROOT/evidence/restore-data-$(date -u +%Y%m%d-%H%M%SZ).log"
 exec > >(tee -a "$LOG") 2>&1
 BACKUP="${1:-latest}"
 
 # 1. Velero listo y respaldos sincronizados desde el bucket
 timeout 600 bash -c 'until kubectl -n velero get backupstoragelocation default >/dev/null 2>&1; do sleep 5; done'
 kubectl -n velero wait --for=jsonpath='{.status.phase}'=Available backupstoragelocation/default --timeout=300s
+timeout 600 bash -c 'until [ -n "$(kubectl -n velero get backupstoragelocation default -o jsonpath="{.status.lastSyncedTime}")" ]; do sleep 5; done'
 
 # 2. Elegir el respaldo
 if [ "$BACKUP" = "latest" ]; then
@@ -48,7 +49,7 @@ kubectl -n sa-p8 delete pvc data-postgres-0 --ignore-not-found --wait=true
 echo "DISCO_ELIMINADO $(ts)"
 
 # 5. Restaurar con Velero
-RNAME="restore-$(date -u +%Y%m%dT%H%M%S)"
+RNAME="restore-$(date -u +%Y%m%d-%H%M%S)"
 velero restore create "$RNAME" --from-backup "$BACKUP" --include-namespaces sa-p8 \
   --include-resources persistentvolumeclaims,persistentvolumes --wait
 PHASE="$(kubectl -n velero get restore "$RNAME" -o jsonpath='{.status.phase}')"

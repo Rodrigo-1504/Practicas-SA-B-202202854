@@ -1,0 +1,9 @@
+backupstoragelocation.velero.io/default condition met
+RESPALDO_ELEGIDO primer-respaldo completado=2026-10-04T06:19:04Z 2026-10-06T13:45:15Z
+ARGOCD_PAUSADO 2026-10-06T13:45:20Z
+statefulset.apps/postgres scaled
+pod/postgres-0 condition met
+persistentvolumeclaim "data-postgres-0" deleted from sa-p8 namespace
+DISCO_ELIMINADO 2026-10-06T13:45:30Z
+velero: Restore.velero.io "restore-20261006T134530" is invalid: metadata.name: Invalid value: "restore-20261006T134530": a lowercase RFC 1123 subdomain must consist of lower case alphanumeric characters, '-' or '.', and must start and end with an alphanumeric character (e.g. 'example.com', regex used for validation is '[a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*')
+FALLO. El respaldo primer-respaldo sigue intacto. ArgoCD puede seguir pausado: reanúdalo con el bloque resume_argo del runbook y vuelve a ejecutar.
