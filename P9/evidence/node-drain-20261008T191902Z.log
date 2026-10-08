@@ -1,0 +1,81 @@
+PRUEBA_PERDIDA_DE_NODO 2026-10-08T19:19:13Z url=http://gateway-service.sa-p8.svc.cluster.local:8080/health nodo=gke-sa-cluster-p9-default-pool-9c83d658-66xz
+pod/probe created
+pod/probe condition met
+LINEA_BASE ok=10 fallos=0
+DRENAJE_INICIO 2026-10-08T19:19:33Z
+node/gke-sa-cluster-p9-default-pool-9c83d658-66xz cordoned
+Warning: ignoring DaemonSet-managed Pods: gmp-system/collector-jmv92, kube-system/fluentbit-gke-qv752, kube-system/gke-metadata-server-24lhm, kube-system/gke-metrics-agent-6bq2m, kube-system/netd-xb688, kube-system/node-local-dns-knnsx, kube-system/pdcsi-node-snhvf
+evicting pod velero/velero-5f447f5db8-dkjtv
+evicting pod sa-p8/auth-5cf5fffbd-5295w
+evicting pod sa-p8/postgres-0
+evicting pod sa-p8/payments-64d8976649-6wdjc
+evicting pod argocd/argocd-applicationset-controller-f478b749c-glk5x
+evicting pod sa-p8/gateway-5f45586dd8-vz7p2
+evicting pod argocd/argocd-repo-server-569cbcf98d-l828v
+evicting pod sa-p8/authorization-bf59d9485-7gbmp
+evicting pod argocd/argocd-redis-5fcf7cf5fd-pjxnt
+evicting pod kube-system/konnectivity-agent-669b8bc9cb-7n7j8
+evicting pod kyverno/kyverno-migrate-resources-x4lw2
+evicting pod sa-p8/reviews-7666ff8cdf-29gr2
+evicting pod sa-p8/reservations-f6795cc9b-2dlmx
+evicting pod argocd/argocd-server-6d97cccd7c-lhhgh
+evicting pod sa-p8/users-cd466fdbb-95kzq
+pod/kyverno-migrate-resources-x4lw2 evicted
+pod/velero-5f447f5db8-dkjtv evicted
+pod/argocd-applicationset-controller-f478b749c-glk5x evicted
+I1008 13:19:50.549364   37818 request.go:752] "Waited before sending request" delay="1.017712587s" reason="client-side throttling, not priority and fairness" verb="GET" URL="https://136.80.106.225/api/v1/namespaces/sa-p8/pods/payments-64d8976649-6wdjc"
+pod/argocd-repo-server-569cbcf98d-l828v evicted
+pod/postgres-0 evicted
+pod/argocd-server-6d97cccd7c-lhhgh evicted
+pod/argocd-redis-5fcf7cf5fd-pjxnt evicted
+I1008 13:20:00.749128   37818 request.go:752] "Waited before sending request" delay="1.069741184s" reason="client-side throttling, not priority and fairness" verb="GET" URL="https://136.80.106.225/api/v1/namespaces/kube-system/pods/konnectivity-agent-669b8bc9cb-7n7j8"
+pod/gateway-5f45586dd8-vz7p2 evicted
+pod/auth-5cf5fffbd-5295w evicted
+pod/payments-64d8976649-6wdjc evicted
+pod/reviews-7666ff8cdf-29gr2 evicted
+pod/users-cd466fdbb-95kzq evicted
+pod/authorization-bf59d9485-7gbmp evicted
+pod/reservations-f6795cc9b-2dlmx evicted
+pod/konnectivity-agent-669b8bc9cb-7n7j8 evicted
+node/gke-sa-cluster-p9-default-pool-9c83d658-66xz drained
+DRENAJE_FIN 2026-10-08T19:20:19Z
+NAME                            READY   STATUS             RESTARTS      AGE   IP           NODE                                           NOMINATED NODE   READINESS GATES
+auth-5cf5fffbd-55stm            1/1     Running            0             60s   10.60.1.20   gke-sa-cluster-p9-default-pool-9c83d658-s2w1   <none>           <none>
+auth-5cf5fffbd-7cwz9            1/1     Running            0             19m   10.60.1.18   gke-sa-cluster-p9-default-pool-9c83d658-s2w1   <none>           <none>
+auth-5cf5fffbd-jphwd            1/1     Running            0             19m   10.60.0.13   gke-sa-cluster-p9-default-pool-9c83d658-2v12   <none>           <none>
+authorization-bf59d9485-9sg7s   1/1     Running            0             20m   10.60.0.12   gke-sa-cluster-p9-default-pool-9c83d658-2v12   <none>           <none>
+authorization-bf59d9485-m72mg   1/1     Running            0             20m   10.60.1.17   gke-sa-cluster-p9-default-pool-9c83d658-s2w1   <none>           <none>
+authorization-bf59d9485-wlh2r   1/1     Running            0             56s   10.60.0.20   gke-sa-cluster-p9-default-pool-9c83d658-2v12   <none>           <none>
+gateway-5f45586dd8-79x7d        1/1     Running            0             59s   10.60.1.22   gke-sa-cluster-p9-default-pool-9c83d658-s2w1   <none>           <none>
+gateway-5f45586dd8-w9lvw        1/1     Running            0             19m   10.60.0.14   gke-sa-cluster-p9-default-pool-9c83d658-2v12   <none>           <none>
+payments-64d8976649-km7m5       1/1     Running            3 (19m ago)   20m   10.60.1.14   gke-sa-cluster-p9-default-pool-9c83d658-s2w1   <none>           <none>
+payments-64d8976649-n54tp       1/1     Running            4 (16m ago)   20m   10.60.0.8    gke-sa-cluster-p9-default-pool-9c83d658-2v12   <none>           <none>
+payments-64d8976649-zgnf5       0/1     Error              2 (33s ago)   60s   10.60.0.16   gke-sa-cluster-p9-default-pool-9c83d658-2v12   <none>           <none>
+postgres-0                      1/1     Running            0             48s   10.60.0.23   gke-sa-cluster-p9-default-pool-9c83d658-2v12   <none>           <none>
+probe                           1/1     Running            0             83s   10.60.0.15   gke-sa-cluster-p9-default-pool-9c83d658-2v12   <none>           <none>
+reservations-f6795cc9b-62q2l    1/1     Running            3 (19m ago)   20m   10.60.1.15   gke-sa-cluster-p9-default-pool-9c83d658-s2w1   <none>           <none>
+reservations-f6795cc9b-hb42k    1/1     Running            4 (17m ago)   20m   10.60.0.10   gke-sa-cluster-p9-default-pool-9c83d658-2v12   <none>           <none>
+reservations-f6795cc9b-nhqbv    1/1     Running            2 (27s ago)   53s   10.60.1.24   gke-sa-cluster-p9-default-pool-9c83d658-s2w1   <none>           <none>
+reviews-7666ff8cdf-8xwpm        1/1     Running            3 (19m ago)   20m   10.60.0.11   gke-sa-cluster-p9-default-pool-9c83d658-2v12   <none>           <none>
+reviews-7666ff8cdf-gtcmv        1/1     Running            3 (19m ago)   20m   10.60.1.16   gke-sa-cluster-p9-default-pool-9c83d658-s2w1   <none>           <none>
+reviews-7666ff8cdf-lcnml        0/1     Running            3 (25s ago)   59s   10.60.1.21   gke-sa-cluster-p9-default-pool-9c83d658-s2w1   <none>           <none>
+users-cd466fdbb-5ldv7           1/1     Running            3 (19m ago)   20m   10.60.0.9    gke-sa-cluster-p9-default-pool-9c83d658-2v12   <none>           <none>
+users-cd466fdbb-fl5bl           1/1     Running            3 (19m ago)   20m   10.60.1.13   gke-sa-cluster-p9-default-pool-9c83d658-s2w1   <none>           <none>
+users-cd466fdbb-mwqc8           0/1     CrashLoopBackOff   2 (19s ago)   55s   10.60.0.21   gke-sa-cluster-p9-default-pool-9c83d658-2v12   <none>           <none>
+RESULTADO_SONDA ok=75 fallos=0 racha_max_fallos=0
+NAME               SYNC STATUS   HEALTH STATUS
+argo-rollouts      Synced        Healthy
+kyverno            OutOfSync     Healthy
+kyverno-policies   Synced        Healthy
+sa-auth            Synced        Healthy
+sa-authorization   Synced        Healthy
+sa-gateway         Synced        Healthy
+sa-payments        Synced        Healthy
+sa-postgres        Synced        Healthy
+sa-reservations    Synced        Healthy
+sa-reviews         Synced        Healthy
+sa-root            Synced        Healthy
+sa-secrets         Synced        Healthy
+sa-users           Synced        Progressing
+sealed-secrets     Synced        Healthy
+velero             Synced        Healthy

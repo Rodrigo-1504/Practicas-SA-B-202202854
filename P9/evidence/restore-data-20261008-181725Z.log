@@ -1,0 +1,18 @@
+backupstoragelocation.velero.io/default condition met
+RESPALDO_ELEGIDO antes-de-destroy-20261008-070850 completado=2026-10-08T07:09:04Z 2026-10-08T18:19:20Z
+ARGOCD_PAUSADO 2026-10-08T18:19:30Z
+statefulset.apps/postgres scaled
+pod/postgres-0 condition met
+persistentvolumeclaim "data-postgres-0" deleted from sa-p8 namespace
+DISCO_ELIMINADO 2026-10-08T18:19:38Z
+Restore request "restore-20261008-181938" submitted successfully.
+Waiting for restore to complete. You may safely press ctrl-c to stop waiting - your restore will continue in the background.
+......
+Restore completed with status: Completed. You may check for more information using the commands `velero restore describe restore-20261008-181938` and `velero restore logs restore-20261008-181938`.
+VELERO_RESTAURACION_OK 2026-10-08T18:19:48Z
+statefulset.apps/postgres scaled
+Waiting for 1 pods to be ready...
+I1008 12:21:05.729248   18322 reflector.go:578] "Warning: watch ended with error" reflector="k8s.io/client-go/tools/watch/informerwatcher.go:162" type="*unstructured.Unstructured" err="an error on the server (\"unable to decode an event from the watch stream: http2: client connection lost\") has prevented the request from succeeding"
+partitioned roll out complete: 1 new pods have been updated...
+HUELLA_RESTAURADA 105 filas, huella 322496676d8c4b6d711168c4d0183c64
+RESTAURACION_FIN 2026-10-08T18:21:19Z segundos=111
