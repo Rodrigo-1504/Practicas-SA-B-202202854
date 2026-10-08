@@ -1,0 +1,5 @@
+PRUEBA_PERDIDA_DE_NODO 2026-10-08T06:35:35Z url=http://gateway-service.sa-p8.svc.cluster.local:8080/health nodo=gke-sa-cluster-p9-default-pool-f7ddf080-8h8v
+pod/probe created
+pod/probe condition met
+LINEA_BASE ok=0 fallos=6
+ABORTA: la sonda no funciona antes del drenaje; no se toca ningun nodo

@@ -1,0 +1,10 @@
+PRUEBA_PERDIDA_DE_NODO 2026-10-08T06:22:47Z url=http://gateway-service.sa-p8.svc.cluster.local:8080/health nodo=gke-sa-cluster-p9-default-pool-f7ddf080-8h8v
+pod/probe created
+pod/probe condition met
+LINEA_BASE ok=0 fallos=9
+ABORTA: la sonda no funciona antes del drenaje; no se toca ningun nodo
+06:23:10 FALLO
+wget: can't connect to remote host (34.118.225.195): Connection refused
+06:23:12 FALLO
+wget: can't connect to remote host (34.118.225.195): Connection refused
+06:23:14 FALLO

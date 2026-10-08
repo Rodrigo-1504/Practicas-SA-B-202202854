@@ -1,0 +1,86 @@
+DRENAJE_INICIO 2026-10-07T05:38:42Z nodo=gke-sa-cluster-p9-default-pool-ba7fc8d4-3nqv
+node/gke-sa-cluster-p9-default-pool-ba7fc8d4-3nqv cordoned
+Warning: ignoring DaemonSet-managed Pods: gmp-system/collector-dh8mg, kube-system/fluentbit-gke-8s59r, kube-system/gke-metadata-server-9dsq9, kube-system/gke-metrics-agent-jchqm, kube-system/netd-lnc5m, kube-system/node-local-dns-ggl79, kube-system/pdcsi-node-b2n9d
+evicting pod argocd/argocd-redis-5fcf7cf5fd-2cnpj
+evicting pod argocd/argocd-server-6d97cccd7c-lxpsk
+evicting pod argocd/argocd-applicationset-controller-f478b749c-xxwks
+evicting pod sa-p8/users-cd466fdbb-5zmrs
+evicting pod sa-p8/authorization-bf59d9485-nfb55
+evicting pod sa-p8/postgres-0
+evicting pod kube-system/sealed-secrets-controller-845d75b796-gdn4p
+evicting pod sa-p8/gateway-5f45586dd8-trlb2
+evicting pod sa-p8/payments-64d8976649-d84r6
+evicting pod sa-p8/reservations-f6795cc9b-5qfbs
+evicting pod sa-p8/auth-5cf5fffbd-7j5g7
+evicting pod kube-system/konnectivity-agent-dd576577c-pwh92
+evicting pod sa-p8/reviews-7666ff8cdf-4mpg2
+evicting pod kyverno/kyverno-migrate-resources-h8jcq
+error when evicting pods/"gateway-5f45586dd8-trlb2" -n "sa-p8" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+pod/kyverno-migrate-resources-h8jcq evicted
+evicting pod sa-p8/gateway-5f45586dd8-trlb2
+pod/sealed-secrets-controller-845d75b796-gdn4p evicted
+error when evicting pods/"gateway-5f45586dd8-trlb2" -n "sa-p8" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+pod/argocd-server-6d97cccd7c-lxpsk evicted
+I1006 23:38:55.781065   62640 request.go:752] "Waited before sending request" delay="1.177342892s" reason="client-side throttling, not priority and fairness" verb="GET" URL="https://35.224.136.114/api/v1/namespaces/sa-p8/pods/reservations-f6795cc9b-5qfbs"
+pod/argocd-redis-5fcf7cf5fd-2cnpj evicted
+pod/postgres-0 evicted
+pod/argocd-applicationset-controller-f478b749c-xxwks evicted
+evicting pod sa-p8/gateway-5f45586dd8-trlb2
+error when evicting pods/"gateway-5f45586dd8-trlb2" -n "sa-p8" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+I1006 23:39:07.181256   62640 request.go:752] "Waited before sending request" delay="1.094350414s" reason="client-side throttling, not priority and fairness" verb="GET" URL="https://35.224.136.114/api/v1/namespaces/kube-system/pods/konnectivity-agent-dd576577c-pwh92"
+evicting pod sa-p8/gateway-5f45586dd8-trlb2
+error when evicting pods/"gateway-5f45586dd8-trlb2" -n "sa-p8" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod sa-p8/gateway-5f45586dd8-trlb2
+error when evicting pods/"gateway-5f45586dd8-trlb2" -n "sa-p8" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+I1006 23:39:17.181409   62640 request.go:752] "Waited before sending request" delay="1.300288906s" reason="client-side throttling, not priority and fairness" verb="GET" URL="https://35.224.136.114/api/v1/namespaces/sa-p8/pods/authorization-bf59d9485-nfb55"
+evicting pod sa-p8/gateway-5f45586dd8-trlb2
+error when evicting pods/"gateway-5f45586dd8-trlb2" -n "sa-p8" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+pod/reservations-f6795cc9b-5qfbs evicted
+pod/konnectivity-agent-dd576577c-pwh92 evicted
+pod/users-cd466fdbb-5zmrs evicted
+pod/authorization-bf59d9485-nfb55 evicted
+pod/reviews-7666ff8cdf-4mpg2 evicted
+pod/payments-64d8976649-d84r6 evicted
+pod/auth-5cf5fffbd-7j5g7 evicted
+evicting pod sa-p8/gateway-5f45586dd8-trlb2
+error when evicting pods/"gateway-5f45586dd8-trlb2" -n "sa-p8" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod sa-p8/gateway-5f45586dd8-trlb2
+error when evicting pods/"gateway-5f45586dd8-trlb2" -n "sa-p8" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod sa-p8/gateway-5f45586dd8-trlb2
+error when evicting pods/"gateway-5f45586dd8-trlb2" -n "sa-p8" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod sa-p8/gateway-5f45586dd8-trlb2
+error when evicting pods/"gateway-5f45586dd8-trlb2" -n "sa-p8" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod sa-p8/gateway-5f45586dd8-trlb2
+error when evicting pods/"gateway-5f45586dd8-trlb2" -n "sa-p8" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod sa-p8/gateway-5f45586dd8-trlb2
+error when evicting pods/"gateway-5f45586dd8-trlb2" -n "sa-p8" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod sa-p8/gateway-5f45586dd8-trlb2
+error when evicting pods/"gateway-5f45586dd8-trlb2" -n "sa-p8" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod sa-p8/gateway-5f45586dd8-trlb2
+error when evicting pods/"gateway-5f45586dd8-trlb2" -n "sa-p8" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod sa-p8/gateway-5f45586dd8-trlb2
+error when evicting pods/"gateway-5f45586dd8-trlb2" -n "sa-p8" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod sa-p8/gateway-5f45586dd8-trlb2
+error when evicting pods/"gateway-5f45586dd8-trlb2" -n "sa-p8" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod sa-p8/gateway-5f45586dd8-trlb2
+error when evicting pods/"gateway-5f45586dd8-trlb2" -n "sa-p8" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod sa-p8/gateway-5f45586dd8-trlb2
+error when evicting pods/"gateway-5f45586dd8-trlb2" -n "sa-p8" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod sa-p8/gateway-5f45586dd8-trlb2
+error when evicting pods/"gateway-5f45586dd8-trlb2" -n "sa-p8" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod sa-p8/gateway-5f45586dd8-trlb2
+error when evicting pods/"gateway-5f45586dd8-trlb2" -n "sa-p8" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod sa-p8/gateway-5f45586dd8-trlb2
+error when evicting pods/"gateway-5f45586dd8-trlb2" -n "sa-p8" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod sa-p8/gateway-5f45586dd8-trlb2
+error when evicting pods/"gateway-5f45586dd8-trlb2" -n "sa-p8" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod sa-p8/gateway-5f45586dd8-trlb2
+error when evicting pods/"gateway-5f45586dd8-trlb2" -n "sa-p8" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod sa-p8/gateway-5f45586dd8-trlb2
+error when evicting pods/"gateway-5f45586dd8-trlb2" -n "sa-p8" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod sa-p8/gateway-5f45586dd8-trlb2
+error when evicting pods/"gateway-5f45586dd8-trlb2" -n "sa-p8" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod sa-p8/gateway-5f45586dd8-trlb2
+error when evicting pods/"gateway-5f45586dd8-trlb2" -n "sa-p8" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod sa-p8/gateway-5f45586dd8-trlb2
+error when evicting pods/"gateway-5f45586dd8-trlb2" -n "sa-p8" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.

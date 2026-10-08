@@ -1,0 +1,18 @@
+backupstoragelocation.velero.io/default condition met
+Unable to connect to the server: net/http: TLS handshake timeout
+RESPALDO_ELEGIDO velero-sa-p8-hourly-20261006220055 completado=2026-10-06T22:01:04Z 2026-10-07T04:41:41Z
+ARGOCD_PAUSADO 2026-10-07T04:41:44Z
+statefulset.apps/postgres scaled
+pod/postgres-0 condition met
+persistentvolumeclaim "data-postgres-0" deleted from sa-p8 namespace
+DISCO_ELIMINADO 2026-10-07T04:41:47Z
+Restore request "restore-20261007-044147" submitted successfully.
+Waiting for restore to complete. You may safely press ctrl-c to stop waiting - your restore will continue in the background.
+....
+Restore completed with status: Completed. You may check for more information using the commands `velero restore describe restore-20261007-044147` and `velero restore logs restore-20261007-044147`.
+VELERO_RESTAURACION_OK 2026-10-07T04:42:06Z
+statefulset.apps/postgres scaled
+Waiting for 1 pods to be ready...
+partitioned roll out complete: 1 new pods have been updated...
+HUELLA_RESTAURADA 100 filas, huella d5701e8fb2107c3ffb58d4bf7598360f
+RESTAURACION_FIN 2026-10-07T04:43:03Z segundos=81

@@ -1,0 +1,6 @@
+pod/postgres-0 condition met
+RESPALDO_USADO velero-sa-p8-hourly-20261007050003 completado=2026-10-07T05:00:14Z
+HUELLA_ESPERADA_TRAS_RESTAURAR 100 filas, huella d5701e8fb2107c3ffb58d4bf7598360f
+INSERT 0 5
+DATOS_POSTERIORES_AL_RESPALDO 2026-10-07T05:25:10Z
+Unable to connect to the server: net/http: TLS handshake timeout

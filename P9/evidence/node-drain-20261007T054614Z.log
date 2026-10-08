@@ -1,0 +1,71 @@
+DRENAJE_INICIO 2026-10-07T05:47:12Z nodo=gke-sa-cluster-p9-default-pool-ba7fc8d4-xqsf
+node/gke-sa-cluster-p9-default-pool-ba7fc8d4-xqsf cordoned
+Warning: ignoring DaemonSet-managed Pods: gmp-system/collector-dqpkd, kube-system/fluentbit-gke-x97sx, kube-system/gke-metadata-server-4jvsx, kube-system/gke-metrics-agent-c5zhf, kube-system/netd-lc4zc, kube-system/node-local-dns-49zgd, kube-system/pdcsi-node-b8kgt
+evicting pod argocd/argocd-applicationset-controller-f478b749c-48xdc
+evicting pod argocd/argocd-redis-5fcf7cf5fd-nmdgv
+evicting pod kube-system/sealed-secrets-controller-845d75b796-85l79
+evicting pod argocd/argocd-server-6d97cccd7c-4k8ct
+evicting pod argocd/argocd-repo-server-569cbcf98d-vpxkk
+evicting pod sa-p8/authorization-bf59d9485-g8dxg
+evicting pod kyverno/kyverno-admission-controller-5d445bbd5f-9vlc2
+evicting pod sa-p8/auth-5cf5fffbd-dnf25
+evicting pod sa-p8/auth-5cf5fffbd-w6wb4
+evicting pod sa-p8/authorization-bf59d9485-4g7m9
+evicting pod kube-system/konnectivity-agent-dd576577c-j4jml
+evicting pod sa-p8/reservations-f6795cc9b-4z7v4
+evicting pod sa-p8/gateway-5f45586dd8-bhtxd
+evicting pod sa-p8/payments-64d8976649-zkdsx
+evicting pod kube-system/kube-dns-7dffffdc48-jw5hj
+evicting pod sa-p8/reviews-7666ff8cdf-zw7nw
+evicting pod argo-rollouts/argo-rollouts-84ccfbb868-59dn8
+evicting pod sa-p8/users-cd466fdbb-4t7j9
+evicting pod argocd/argocd-application-controller-0
+I1006 23:47:16.658115   64974 request.go:752] "Waited before sending request" delay="1.000276329s" reason="client-side throttling, not priority and fairness" verb="POST" URL="https://35.224.136.114/api/v1/namespaces/sa-p8/pods/reviews-7666ff8cdf-zw7nw/eviction"
+I1006 23:47:26.742386   64974 request.go:752] "Waited before sending request" delay="3.340471789s" reason="client-side throttling, not priority and fairness" verb="GET" URL="https://35.224.136.114/api/v1/namespaces/kube-system/pods/sealed-secrets-controller-845d75b796-85l79"
+pod/sealed-secrets-controller-845d75b796-85l79 evicted
+pod/kyverno-admission-controller-5d445bbd5f-9vlc2 evicted
+I1006 23:47:36.742565   64974 request.go:752] "Waited before sending request" delay="2.874324267s" reason="client-side throttling, not priority and fairness" verb="GET" URL="https://35.224.136.114/api/v1/namespaces/argocd/pods/argocd-repo-server-569cbcf98d-vpxkk"
+I1006 23:47:46.942616   64974 request.go:752] "Waited before sending request" delay="3.148876174s" reason="client-side throttling, not priority and fairness" verb="GET" URL="https://35.224.136.114/api/v1/namespaces/sa-p8/pods/payments-64d8976649-zkdsx"
+pod/konnectivity-agent-dd576577c-j4jml evicted
+pod/kube-dns-7dffffdc48-jw5hj evicted
+I1006 23:47:56.942661   64974 request.go:752] "Waited before sending request" delay="2.754164721s" reason="client-side throttling, not priority and fairness" verb="GET" URL="https://35.224.136.114/api/v1/namespaces/argocd/pods/argocd-repo-server-569cbcf98d-vpxkk"
+pod/argocd-repo-server-569cbcf98d-vpxkk evicted
+pod/gateway-5f45586dd8-bhtxd evicted
+pod/auth-5cf5fffbd-w6wb4 evicted
+pod/argo-rollouts-84ccfbb868-59dn8 evicted
+pod/argocd-application-controller-0 evicted
+pod/reviews-7666ff8cdf-zw7nw evicted
+pod/reservations-f6795cc9b-4z7v4 evicted
+pod/argocd-redis-5fcf7cf5fd-nmdgv evicted
+pod/authorization-bf59d9485-g8dxg evicted
+pod/auth-5cf5fffbd-dnf25 evicted
+pod/argocd-server-6d97cccd7c-4k8ct evicted
+pod/argocd-applicationset-controller-f478b749c-48xdc evicted
+pod/authorization-bf59d9485-4g7m9 evicted
+pod/users-cd466fdbb-4t7j9 evicted
+pod/payments-64d8976649-zkdsx evicted
+node/gke-sa-cluster-p9-default-pool-ba7fc8d4-xqsf drained
+DRENAJE_FIN 2026-10-07T05:48:10Z
+NAME                            READY   STATUS              RESTARTS        AGE     IP           NODE                                           NOMINATED NODE   READINESS GATES
+auth-5cf5fffbd-dd4rz            0/1     Running             0               11s     10.32.1.29   gke-sa-cluster-p9-default-pool-ba7fc8d4-3nqv   <none>           <none>
+auth-5cf5fffbd-sl8l2            1/1     Running             0               67m     10.32.2.17   gke-sa-cluster-p9-default-pool-ba7fc8d4-8nnn   <none>           <none>
+auth-5cf5fffbd-sz6q7            0/1     Running             0               11s     10.32.1.30   gke-sa-cluster-p9-default-pool-ba7fc8d4-3nqv   <none>           <none>
+authorization-bf59d9485-ffqfm   1/1     Running             0               67m     10.32.2.16   gke-sa-cluster-p9-default-pool-ba7fc8d4-8nnn   <none>           <none>
+authorization-bf59d9485-jqdr2   0/1     Running             0               8s      10.32.1.36   gke-sa-cluster-p9-default-pool-ba7fc8d4-3nqv   <none>           <none>
+authorization-bf59d9485-v2mzj   1/1     Running             0               53s     10.32.1.22   gke-sa-cluster-p9-default-pool-ba7fc8d4-3nqv   <none>           <none>
+gateway-5f45586dd8-9sxnk        0/1     Running             0               11s     10.32.1.31   gke-sa-cluster-p9-default-pool-ba7fc8d4-3nqv   <none>           <none>
+gateway-5f45586dd8-trlb2        1/1     Running             0               67m     10.32.1.11   gke-sa-cluster-p9-default-pool-ba7fc8d4-3nqv   <none>           <none>
+payments-64d8976649-2czvr       0/1     ContainerCreating   0               1s      <none>       gke-sa-cluster-p9-default-pool-ba7fc8d4-3nqv   <none>           <none>
+payments-64d8976649-778b5       1/1     Running             0               67m     10.32.2.19   gke-sa-cluster-p9-default-pool-ba7fc8d4-8nnn   <none>           <none>
+payments-64d8976649-s8rzd       1/1     Running             3 (8m38s ago)   9m19s   10.32.2.22   gke-sa-cluster-p9-default-pool-ba7fc8d4-8nnn   <none>           <none>
+postgres-0                      1/1     Running             0               9m15s   10.32.2.25   gke-sa-cluster-p9-default-pool-ba7fc8d4-8nnn   <none>           <none>
+probe                           1/1     Running             0               89s     10.32.1.20   gke-sa-cluster-p9-default-pool-ba7fc8d4-3nqv   <none>           <none>
+reservations-f6795cc9b-49nz6    0/1     Running             0               8s      10.32.1.35   gke-sa-cluster-p9-default-pool-ba7fc8d4-3nqv   <none>           <none>
+reservations-f6795cc9b-kcrjt    1/1     Running             3 (8m38s ago)   9m20s   10.32.2.21   gke-sa-cluster-p9-default-pool-ba7fc8d4-8nnn   <none>           <none>
+reservations-f6795cc9b-rngtb    1/1     Running             0               67m     10.32.2.18   gke-sa-cluster-p9-default-pool-ba7fc8d4-8nnn   <none>           <none>
+reviews-7666ff8cdf-69p5p        1/1     Running             2 (67m ago)     68m     10.32.2.14   gke-sa-cluster-p9-default-pool-ba7fc8d4-8nnn   <none>           <none>
+reviews-7666ff8cdf-6zc5k        0/1     Running             0               9s      10.32.1.34   gke-sa-cluster-p9-default-pool-ba7fc8d4-3nqv   <none>           <none>
+reviews-7666ff8cdf-h9dw5        1/1     Running             3 (8m51s ago)   9m19s   10.32.2.23   gke-sa-cluster-p9-default-pool-ba7fc8d4-8nnn   <none>           <none>
+users-cd466fdbb-7l6qr           0/1     ContainerCreating   0               2s      <none>       gke-sa-cluster-p9-default-pool-ba7fc8d4-3nqv   <none>           <none>
+users-cd466fdbb-dm2d8           1/1     Running             3 (8m51s ago)   9m21s   10.32.2.20   gke-sa-cluster-p9-default-pool-ba7fc8d4-8nnn   <none>           <none>
+users-cd466fdbb-sgfv9           1/1     Running             0               67m     10.32.2.15   gke-sa-cluster-p9-default-pool-ba7fc8d4-8nnn   <none>           <none>

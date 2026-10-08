@@ -1,0 +1,28 @@
+pod/postgres-0 condition met
+RESPALDO_USADO velero-sa-p8-hourly-20261006210055 completado=2026-10-06T21:01:03Z
+HUELLA_ESPERADA_TRAS_RESTAURAR 100 filas, huella d5701e8fb2107c3ffb58d4bf7598360f
+INSERT 0 5
+DATOS_POSTERIORES_AL_RESPALDO 2026-10-06T21:27:34Z
+HUELLA_PREVIA_AL_DESASTRE 105 filas, huella 322496676d8c4b6d711168c4d0183c64
+DESASTRE_INICIO 2026-10-06T21:27:35Z
+backupstoragelocation.velero.io/default condition met
+RESPALDO_ELEGIDO velero-sa-p8-hourly-20261006210055 completado=2026-10-06T21:01:03Z 2026-10-06T21:27:38Z
+ARGOCD_PAUSADO 2026-10-06T21:27:41Z
+statefulset.apps/postgres scaled
+pod/postgres-0 condition met
+persistentvolumeclaim "data-postgres-0" deleted from sa-p8 namespace
+DISCO_ELIMINADO 2026-10-06T21:27:45Z
+Restore request "restore-20261006-212745" submitted successfully.
+Waiting for restore to complete. You may safely press ctrl-c to stop waiting - your restore will continue in the background.
+........
+Restore completed with status: Completed. You may check for more information using the commands `velero restore describe restore-20261006-212745` and `velero restore logs restore-20261006-212745`.
+VELERO_RESTAURACION_OK 2026-10-06T21:27:57Z
+statefulset.apps/postgres scaled
+Waiting for 1 pods to be ready...
+partitioned roll out complete: 1 new pods have been updated...
+HUELLA_RESTAURADA 100 filas, huella d5701e8fb2107c3ffb58d4bf7598360f
+RESTAURACION_FIN 2026-10-06T21:28:51Z segundos=72
+FILAS_POST_RESPALDO_RECUPERADAS 0 (esperado 0)
+FILAS_PERDIDAS 5
+TIEMPO_TOTAL_SEGUNDOS 76
+RPO_REAL_SEGUNDOS 1592

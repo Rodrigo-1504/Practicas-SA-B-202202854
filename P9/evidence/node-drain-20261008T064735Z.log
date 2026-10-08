@@ -1,0 +1,82 @@
+PRUEBA_PERDIDA_DE_NODO 2026-10-08T06:47:37Z url=http://gateway-service.sa-p8.svc.cluster.local:8080/health nodo=gke-sa-cluster-p9-default-pool-f7ddf080-8h8v
+pod/probe created
+pod/probe condition met
+LINEA_BASE ok=10 fallos=0
+DRENAJE_INICIO 2026-10-08T06:47:53Z
+node/gke-sa-cluster-p9-default-pool-f7ddf080-8h8v cordoned
+Warning: ignoring DaemonSet-managed Pods: gmp-system/collector-vnfss, kube-system/fluentbit-gke-6s88d, kube-system/gke-metadata-server-wvbb6, kube-system/gke-metrics-agent-pnlj8, kube-system/netd-kgmpn, kube-system/node-local-dns-2qzwx, kube-system/pdcsi-node-ljhqf
+evicting pod kube-system/konnectivity-agent-549b9897c9-7hmh2
+evicting pod sa-p8/postgres-0
+evicting pod sa-p8/payments-64d8976649-lj4vh
+evicting pod sa-p8/auth-5cf5fffbd-vc224
+evicting pod velero/velero-5f447f5db8-chc7q
+evicting pod sa-p8/authorization-bf59d9485-hgqx2
+evicting pod kyverno/kyverno-migrate-resources-znhcf
+evicting pod argocd/argocd-redis-5fcf7cf5fd-xttjf
+evicting pod argocd/argocd-applicationset-controller-f478b749c-n44r5
+evicting pod argocd/argocd-repo-server-569cbcf98d-xd9jv
+evicting pod argocd/argocd-application-controller-0
+evicting pod sa-p8/reviews-7666ff8cdf-9jfqb
+evicting pod sa-p8/gateway-5f45586dd8-djm7p
+evicting pod sa-p8/reservations-f6795cc9b-h4p8g
+evicting pod sa-p8/users-cd466fdbb-bqn6v
+pod/kyverno-migrate-resources-znhcf evicted
+I1008 00:48:00.872431  100497 request.go:752] "Waited before sending request" delay="1.160172536s" reason="client-side throttling, not priority and fairness" verb="GET" URL="https://35.202.62.119/api/v1/namespaces/sa-p8/pods/auth-5cf5fffbd-vc224"
+pod/argocd-application-controller-0 evicted
+pod/argocd-redis-5fcf7cf5fd-xttjf evicted
+pod/velero-5f447f5db8-chc7q evicted
+pod/argocd-applicationset-controller-f478b749c-n44r5 evicted
+pod/postgres-0 evicted
+I1008 00:48:11.069098  100497 request.go:752] "Waited before sending request" delay="1.605636469s" reason="client-side throttling, not priority and fairness" verb="GET" URL="https://35.202.62.119/api/v1/namespaces/kube-system/pods/konnectivity-agent-549b9897c9-7hmh2"
+pod/argocd-repo-server-569cbcf98d-xd9jv evicted
+I1008 00:48:21.069214  100497 request.go:752] "Waited before sending request" delay="1.494199715s" reason="client-side throttling, not priority and fairness" verb="GET" URL="https://35.202.62.119/api/v1/namespaces/sa-p8/pods/reviews-7666ff8cdf-9jfqb"
+pod/konnectivity-agent-549b9897c9-7hmh2 evicted
+pod/payments-64d8976649-lj4vh evicted
+pod/users-cd466fdbb-bqn6v evicted
+pod/auth-5cf5fffbd-vc224 evicted
+pod/reservations-f6795cc9b-h4p8g evicted
+pod/reviews-7666ff8cdf-9jfqb evicted
+pod/gateway-5f45586dd8-djm7p evicted
+pod/authorization-bf59d9485-hgqx2 evicted
+node/gke-sa-cluster-p9-default-pool-f7ddf080-8h8v drained
+DRENAJE_FIN 2026-10-08T06:48:30Z
+NAME                            READY   STATUS             RESTARTS      AGE   IP           NODE                                           NOMINATED NODE   READINESS GATES
+auth-5cf5fffbd-4h7c6            1/1     Running            0             54s   10.60.0.19   gke-sa-cluster-p9-default-pool-f7ddf080-schz   <none>           <none>
+auth-5cf5fffbd-jgfx8            1/1     Running            0             47m   10.60.0.13   gke-sa-cluster-p9-default-pool-f7ddf080-schz   <none>           <none>
+auth-5cf5fffbd-w28qc            1/1     Running            0             47m   10.60.1.18   gke-sa-cluster-p9-default-pool-f7ddf080-5wsv   <none>           <none>
+authorization-bf59d9485-24jmx   1/1     Running            0             47m   10.60.1.16   gke-sa-cluster-p9-default-pool-f7ddf080-5wsv   <none>           <none>
+authorization-bf59d9485-67vwd   1/1     Running            0             53s   10.60.1.22   gke-sa-cluster-p9-default-pool-f7ddf080-5wsv   <none>           <none>
+authorization-bf59d9485-8lk2b   1/1     Running            0             47m   10.60.0.12   gke-sa-cluster-p9-default-pool-f7ddf080-schz   <none>           <none>
+gateway-5f45586dd8-qqj2z        1/1     Running            0             47m   10.60.1.19   gke-sa-cluster-p9-default-pool-f7ddf080-5wsv   <none>           <none>
+gateway-5f45586dd8-zvfn9        1/1     Running            0             53s   10.60.0.21   gke-sa-cluster-p9-default-pool-f7ddf080-schz   <none>           <none>
+payments-64d8976649-8jhxf       1/1     Running            2 (24s ago)   54s   10.60.0.20   gke-sa-cluster-p9-default-pool-f7ddf080-schz   <none>           <none>
+payments-64d8976649-l2glr       1/1     Running            0             47m   10.60.0.14   gke-sa-cluster-p9-default-pool-f7ddf080-schz   <none>           <none>
+payments-64d8976649-nmm4d       1/1     Running            0             47m   10.60.1.17   gke-sa-cluster-p9-default-pool-f7ddf080-5wsv   <none>           <none>
+postgres-0                      1/1     Running            0             48s   10.60.1.25   gke-sa-cluster-p9-default-pool-f7ddf080-5wsv   <none>           <none>
+probe                           1/1     Running            0             72s   10.60.0.18   gke-sa-cluster-p9-default-pool-f7ddf080-schz   <none>           <none>
+reservations-f6795cc9b-78bsj    1/1     Running            0             47m   10.60.1.15   gke-sa-cluster-p9-default-pool-f7ddf080-5wsv   <none>           <none>
+reservations-f6795cc9b-fjk5c    0/1     Running            2 (23s ago)   52s   10.60.0.23   gke-sa-cluster-p9-default-pool-f7ddf080-schz   <none>           <none>
+reservations-f6795cc9b-ln49z    1/1     Running            0             47m   10.60.0.11   gke-sa-cluster-p9-default-pool-f7ddf080-schz   <none>           <none>
+reviews-7666ff8cdf-jvxfn        1/1     Running            0             48m   10.60.1.13   gke-sa-cluster-p9-default-pool-f7ddf080-5wsv   <none>           <none>
+reviews-7666ff8cdf-m9m8g        1/1     Running            0             48m   10.60.0.8    gke-sa-cluster-p9-default-pool-f7ddf080-schz   <none>           <none>
+reviews-7666ff8cdf-qzf25        0/1     CrashLoopBackOff   2 (22s ago)   53s   10.60.1.21   gke-sa-cluster-p9-default-pool-f7ddf080-5wsv   <none>           <none>
+users-cd466fdbb-6nbs5           1/1     Running            0             48m   10.60.0.9    gke-sa-cluster-p9-default-pool-f7ddf080-schz   <none>           <none>
+users-cd466fdbb-gswjb           0/1     CrashLoopBackOff   2 (18s ago)   52s   10.60.1.24   gke-sa-cluster-p9-default-pool-f7ddf080-5wsv   <none>           <none>
+users-cd466fdbb-xbvfv           1/1     Running            0             48m   10.60.1.14   gke-sa-cluster-p9-default-pool-f7ddf080-5wsv   <none>           <none>
+RESULTADO_SONDA ok=64 fallos=0 racha_max_fallos=0
+NAME               SYNC STATUS   HEALTH STATUS
+argo-rollouts      Synced        Healthy
+kyverno            OutOfSync     Healthy
+kyverno-policies   Synced        Healthy
+sa-auth            Synced        Healthy
+sa-authorization   Synced        Healthy
+sa-gateway         Synced        Healthy
+sa-payments        Synced        Healthy
+sa-postgres        Synced        Healthy
+sa-reservations    Synced        Progressing
+sa-reviews         Synced        Progressing
+sa-root            Synced        Healthy
+sa-secrets         Synced        Healthy
+sa-users           Synced        Progressing
+sealed-secrets     Synced        Healthy
+velero             Synced        Healthy
