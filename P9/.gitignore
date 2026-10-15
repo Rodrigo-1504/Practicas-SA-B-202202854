@@ -4,3 +4,4 @@
 *.tfvars
 crash.log
 _p8_ref/
+*.conf

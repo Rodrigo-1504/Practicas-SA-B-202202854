@@ -25,4 +25,4 @@ RUN mkdir -p /tmp && chown appuser:appgroup /tmp
 USER appuser
 
 EXPOSE 8080
-CMD ["node", "src/server.js"]
+CMD ["node", "-r", "./src/otel.js", "src/server.js"]

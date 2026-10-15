@@ -6,8 +6,11 @@ import json
 import os
 import logging
 import threading
+from opentelemetry import metrics
 
 logger = logging.getLogger(__name__)
+meter = metrics.get_meter("payments")
+payments_processed_amount = meter.create_counter("payments_processed_amount_total")
 
 def get_rabbitmq_connection():
     credentials = pika.PlainCredentials(
@@ -38,6 +41,7 @@ def procesar_pago(reserva: dict):
         f"monto={reserva.get('monto_total')} "
         f"resultado={'APROBADO' if aprobado else 'RECHAZADO'}"
     )
+    payments_processed_amount.add(float(reserva["monto_total"]))
     # Aquí guardarías el resultado en tu DB de pagos
     return aprobado
 

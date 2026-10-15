@@ -119,3 +119,84 @@ Se probó la alta disponibilidad del ecosistema simulando la pérdida repentina 
     * Peticiones Exitosas: 75 (100% de disponibilidad)
     * Peticiones Fallidas: 0
     * Racha máxima de fallos: 0
+
+## 5. Diagrama del bootstrap de día cero
+
+Un solo punto de entrada reconstruye todo el sistema: `P9/bootstrap/bootstrap.sh`.
+
+- Los nodos **rosados** son pasos **manuales**.
+- Los nodos **verdes** son pasos **automáticos** (los ejecuta el script o ArgoCD).
+- Los cilindros son recursos que viven **fuera del clúster** y sobreviven al desastre.
+
+```mermaid
+flowchart TD
+  subgraph FUERA["Fuera del clúster (sobrevive al desastre)"]
+    TF[("GCS: estado de Terraform<br/>bucket tfstate-p9")]
+    SM[("Secret Manager:<br/>llave de Sealed Secrets")]
+    BK[("GCS: respaldos de Velero<br/>(objetos de Kubernetes)")]
+    SN[("Snapshots de Compute:<br/>disco de Postgres")]
+    GH[("GitHub: repo de código<br/>y repo GitOps")]
+    DH[("Docker Hub:<br/>imágenes de los servicios")]
+  end
+
+  OP["MANUAL: el operador autentica gcloud,<br/>exporta PROJECT_ID y ejecuta bootstrap.sh"]:::manual
+
+  A1["terraform init + apply<br/>(lee y bloquea el estado remoto)"]:::auto
+  A2["Clúster GKE sa-cluster-p9<br/>3 nodos, Workload Identity"]:::auto
+  A3["Restaurar la llave de Sealed Secrets<br/>(Secret Manager → kube-system)"]:::auto
+  A4["Helm: instalar ArgoCD"]:::auto
+  A5["Helm: crear la app raíz sa-root"]:::auto
+  A6["ArgoCD lee bootstrap/apps<br/>del repo GitOps (app-of-apps)"]:::auto
+  W0["Ola 0: sealed-secrets, argo-rollouts,<br/>kyverno, velero"]:::auto
+  W1["Ola 1: kyverno-policies, sa-secrets"]:::auto
+  W2["Ola 2: sa-postgres y los<br/>7 microservicios"]:::auto
+  R["restore-data.sh: espera a Velero, elige el respaldo<br/>con datos, restaura el disco de Postgres y verifica"]:::auto
+  H["Espera a que las 15 apps estén Healthy<br/>SISTEMA_SANO"]:::auto
+
+  OP --> A1
+  TF -.->|estado| A1
+  A1 --> A2
+  A2 --> A3
+  SM -.->|llave| A3
+  A3 --> A4
+  A4 --> A5
+  A5 --> A6
+  GH -.->|manifiestos| A6
+  A6 --> W0
+  W0 --> W1
+  W1 --> W2
+  DH -.->|imágenes| W2
+  W2 --> R
+  BK -.->|metadatos| R
+  SN -.->|disco| R
+  R --> H
+
+  classDef manual fill:#fde2e4,stroke:#c0392b,color:#000
+  classDef auto fill:#e3f6e5,stroke:#2e7d32,color:#000
+```
+
+### 5.1 Orden de reconstrucción y dependencias
+
+| # | Paso | Depende de | Tipo | Hito en el registro |
+|---|---|---|---|---|
+| 0 | Autenticarse, exportar `PROJECT_ID` y lanzar el script | Herramientas instaladas y acceso al proyecto de GCP | Manual | `BOOTSTRAP_START` |
+| 1 | Terraform crea el clúster GKE y los nodos | Estado remoto en GCS (bucket creado de antemano) | Automático | `TERRAFORM_DONE` |
+| 2 | Terraform restaura la llave de Sealed Secrets antes de crear la app raíz | Secret Manager y el clúster | Automático | (dentro de `TERRAFORM_DONE`) |
+| 3 | Terraform instala ArgoCD y la app raíz `sa-root` | Clúster y llave restaurada | Automático | `ARGOCD_READY` |
+| 4 | ArgoCD despliega por olas: plataforma (0), políticas y secretos (1), Postgres y servicios (2) | Repo GitOps público e imágenes en Docker Hub | Automático | (visible con `kubectl -n argocd get applications`) |
+| 5 | `restore-data.sh` elige el último respaldo con datos y restaura el disco de Postgres | Velero con el destino `Available`, respaldos y snapshots vigentes | Automático | `RESPALDO_ELEGIDO`, `VELERO_RESTAURACION_OK`, `DATOS_RESTAURADOS` |
+| 6 | El script espera a que todas las apps estén `Healthy` | Todo lo anterior | Automático | `SISTEMA_SANO`, `BOOTSTRAP_END` |
+
+### 5.2 Por qué el orden importa
+
+- **La llave va antes que ArgoCD:** si el controlador de Sealed Secrets arrancara antes, generaría una llave propia y no podría descifrar los secretos del repo.
+- **Las olas respetan las dependencias:** los Rollouts y las políticas necesitan los CRD de Argo Rollouts y Kyverno, y los microservicios necesitan los secretos descifrados.
+- **La restauración de datos va después de Postgres:** hay que apagarlo, quitar su disco vacío y devolverle el disco restaurado desde el snapshot.
+
+### 5.3 Lo que queda fuera del bootstrap a propósito
+
+Se crearon una sola vez con `gcloud`, y **no** forman parte de Terraform porque un `destroy` los borraría junto con los respaldos:
+
+- el bucket del estado de Terraform,
+- el bucket de respaldos de Velero, su cuenta de servicio y sus permisos,
+- la llave de Sealed Secrets guardada en Secret Manager.

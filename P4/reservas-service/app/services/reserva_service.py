@@ -4,7 +4,10 @@ from app.models.reserva import Reserva
 from app.repositories.hotel_repository import hotel_repository
 from app.repositories.reserva_repository import reserva_repository
 from app.messaging import publish_reserva_creada   # ← agregar este import
+from opentelemetry import metrics
 
+meter = metrics.get_meter("reservations")
+reservas_confirmadas = meter.create_counter("reservations_confirmed_total")
 
 class ReservaNoValidaError(Exception):
     pass
@@ -44,6 +47,7 @@ def crear_reserva(user_id, habitacion_id, fecha_inicio: date, fecha_fin: date):
         "fecha_fin": str(reserva.fecha_fin),
         "monto_total": float(reserva.monto_total)
     })
+    reservas_confirmadas.add(1)
 
     # Retorna inmediatamente con estado "pendiente"
     # pagos-service actualizará el estado cuando procese el mensaje
